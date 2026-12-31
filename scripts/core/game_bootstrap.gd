@@ -101,19 +101,57 @@ func _get_enemy_snapshots() -> Array[Dictionary]:
 			snapshots.append(node.get_save_snapshot())
 	return snapshots
 
-func _restore_enemy_snapshots(snapshots: Array) -> bool:
+func _get_enemy_registry() -> Dictionary:
 	var enemies: Dictionary = {}
 	for node in get_tree().get_nodes_in_group("enemies"):
 		if node is EnemyController:
+			if node.entity_id.is_empty() or enemies.has(node.entity_id):
+				return {}
 			enemies[node.entity_id] = node
-	if snapshots.size() != enemies.size():
+	return enemies
+
+func _validate_enemy_snapshots(snapshots: Variant) -> bool:
+	if not snapshots is Array:
 		return false
+	var enemies := _get_enemy_registry()
+	if enemies.size() != get_tree().get_nodes_in_group("enemies").size() or snapshots.size() != enemies.size():
+		return false
+	var seen: Dictionary = {}
 	for snapshot in snapshots:
 		if not snapshot is Dictionary:
 			return false
 		var enemy_id := String(snapshot.get("id", ""))
-		if not enemies.has(enemy_id) or not enemies[enemy_id].restore_save_snapshot(snapshot):
+		if seen.has(enemy_id) or not enemies.has(enemy_id):
 			return false
+		if not enemies[enemy_id].can_restore_save_snapshot(snapshot):
+			return false
+		seen[enemy_id] = true
+	return seen.size() == enemies.size()
+
+func _restore_enemy_snapshots(snapshots: Array) -> bool:
+	if not _validate_enemy_snapshots(snapshots):
+		return false
+	var enemies := _get_enemy_registry()
+	for snapshot in snapshots:
+		var enemy_id := String(snapshot["id"])
+		if not enemies[enemy_id].restore_save_snapshot(snapshot):
+			push_error("Enemy restore failed after successful preflight: " + enemy_id)
+			return false
+	return true
+
+func _preflight_session_restore(payload: Dictionary) -> bool:
+	if not SaveContract.validate_payload(payload):
+		return false
+	if payload.has("resources") and not _validate_resource_snapshot(payload["resources"]):
+		return false
+	if payload.has("buildings") and not _buildings.validate_snapshot(payload["buildings"]):
+		return false
+	if payload.has("world_time") and not _world_clock.validate_snapshot(payload["world_time"]):
+		return false
+	if payload.has("progression") and not QuestService.validate_snapshot(payload["progression"]):
+		return false
+	if payload.has("enemies") and not _validate_enemy_snapshots(payload["enemies"]):
+		return false
 	return true
 
 func _save_game() -> void:
@@ -154,9 +192,9 @@ func _load_game() -> void:
 		_hud.show_message("NO VALID SAVE FOUND")
 		return
 	var payload: Dictionary = result["payload"]
-	# Validate world-dependent identities before mutating any live session state.
-	if payload.has("resources") and not _validate_resource_snapshot(payload["resources"]):
-		_hud.show_message("SAVE REJECTED — resource registry mismatch.")
+	# Complete read-only preflight before mutating any live session state.
+	if not _preflight_session_restore(payload):
+		_hud.show_message("SAVE REJECTED — session snapshot is incompatible.")
 		return
 	if not _player.restore_save_snapshot(payload["player"]):
 		_hud.show_message("SAVE REJECTED — invalid player state.")

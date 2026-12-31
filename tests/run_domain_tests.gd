@@ -133,7 +133,18 @@ func _test_save_contract() -> void:
 	_expect(not SaveContract.validate_payload({"player": valid_player, "buildings": [{"type": "unknown", "position": [0.0, 0.5, 0.0]}]}), "save contract rejects unknown building types")
 	_expect(not SaveContract.validate_payload({"player": valid_player, "buildings": [{"type": "campfire", "position": [50.0, 0.5, 0.0]}]}), "save contract rejects out-of-bounds building positions")
 	_expect(not SaveContract.validate_payload({"player": valid_player, "enemies": [{"id": "enemy_01", "position": [0.0, 1.0, 0.0], "health": 46.0}]}), "save contract rejects enemy health above maximum")
-	_expect(not SaveContract.validate_payload({"player": valid_player, "enemies": []}), "save contract rejects missing current-world enemy records")
+	_expect(not SaveContract.validate_payload({"player": valid_player, "enemies": []}), "save contract accepts an empty enemy set for a world without enemies")
+	var multi_enemy_payload := {"player": valid_player, "enemies": [
+		{"id": "enemy_01", "archetype_id": "hostile_basic", "position": [7.0, 1.0, -5.0], "health": 45.0},
+		{"id": "enemy_02", "archetype_id": "hostile_basic", "position": [-7.0, 1.0, 5.0], "health": 30.0}
+	]}
+	_expect(SaveContract.validate_payload(multi_enemy_payload), "save contract accepts multiple unique stable enemy IDs")
+	var duplicate_enemy_payload: Dictionary = multi_enemy_payload.duplicate(true)
+	duplicate_enemy_payload["enemies"][1]["id"] = "enemy_01"
+	_expect(not SaveContract.validate_payload(duplicate_enemy_payload), "save contract rejects duplicate enemy IDs")
+	var unknown_archetype_payload: Dictionary = multi_enemy_payload.duplicate(true)
+	unknown_archetype_payload["enemies"][1]["archetype_id"] = "unknown"
+	_expect(not SaveContract.validate_payload(unknown_archetype_payload), "save contract rejects unknown enemy archetypes")
 
 
 func _test_resource_snapshot_contract() -> void:

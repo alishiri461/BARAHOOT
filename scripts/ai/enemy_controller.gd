@@ -94,10 +94,13 @@ func apply_damage(info: DamageInfo) -> void:
 		receive_damage(info.amount)
 
 func get_save_snapshot() -> Dictionary:
-	return {"id": entity_id, "position": [global_position.x, global_position.y, global_position.z], "health": health}
+	return {"id": entity_id, "archetype_id": "hostile_basic", "position": [global_position.x, global_position.y, global_position.z], "health": health}
 
-func restore_save_snapshot(snapshot: Dictionary) -> bool:
+## Read-only preflight. The composition root runs this for every entity before mutating session state.
+func can_restore_save_snapshot(snapshot: Dictionary) -> bool:
 	if String(snapshot.get("id", "")) != entity_id:
+		return false
+	if String(snapshot.get("archetype_id", "hostile_basic")) != "hostile_basic":
 		return false
 	var position_data: Variant = snapshot.get("position")
 	var health_value: Variant = snapshot.get("health")
@@ -110,8 +113,14 @@ func restore_save_snapshot(snapshot: Dictionary) -> bool:
 	if restored_health < 0.0 or restored_health > max_health:
 		return false
 	var restored_position := Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
-	if absf(restored_position.x) > 40.0 or absf(restored_position.z) > 40.0 or restored_position.y < 0.0 or restored_position.y > 10.0:
+	return absf(restored_position.x) <= 40.0 and absf(restored_position.z) <= 40.0 and restored_position.y >= 0.0 and restored_position.y <= 10.0
+
+func restore_save_snapshot(snapshot: Dictionary) -> bool:
+	if not can_restore_save_snapshot(snapshot):
 		return false
+	var position_data: Array = snapshot["position"]
+	var restored_health := float(snapshot["health"])
+	var restored_position := Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
 	global_position = restored_position
 	_target = null
 	_attack_timer = 0.0

@@ -46,7 +46,7 @@ Keep the Modular Monolith. The game is single-player/offline, runs as one Godot 
 ### P1: architecture before feature expansion
 - Split PlayerController into movement, interaction and player inventory/command responsibilities without changing behavior.
 - Split BuildingService into definitions, placement validation, inventory transaction and scene factory.
-- Generalize enemy persistence to stable unique IDs and archetypes.
+- Add archetype catalog/version migration and runtime spawn/despawn persistence for enemies.
 - Add prepare/commit restore protocol.
 
 ### P1: gameplay

@@ -88,16 +88,20 @@ static func validate_payload(payload: Variant) -> bool:
 		if not QuestService.validate_snapshot(payload["progression"]):
 			return false
 	if payload.has("enemies"):
-		if not payload["enemies"] is Array or payload["enemies"].size() != 1:
+		if not payload["enemies"] is Array or payload["enemies"].size() > 64:
 			return false
-		var enemy_ids: Array[String] = []
+		var enemy_ids: Dictionary = {}
 		for enemy in payload["enemies"]:
 			if not enemy is Dictionary:
 				return false
-			var enemy_id := String(enemy.get("id", ""))
+			var enemy_id_variant: Variant = enemy.get("id", "")
+			var enemy_id := String(enemy_id_variant)
+			var archetype_id := String(enemy.get("archetype_id", "hostile_basic"))
 			var position_data: Variant = enemy.get("position")
 			var health_value: Variant = enemy.get("health")
-			if enemy_id != "enemy_01" or enemy_ids.has(enemy_id) or not position_data is Array or position_data.size() != 3 or not is_finite_number(health_value):
+			if not enemy_id_variant is String or enemy_id.is_empty() or enemy_id.length() > 64 or enemy_ids.has(enemy_id):
+				return false
+			if archetype_id != "hostile_basic" or not position_data is Array or position_data.size() != 3 or not is_finite_number(health_value):
 				return false
 			for component in position_data:
 				if not is_finite_number(component):
@@ -105,9 +109,9 @@ static func validate_payload(payload: Variant) -> bool:
 			var enemy_position := Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
 			if absf(enemy_position.x) > 40.0 or absf(enemy_position.z) > 40.0 or enemy_position.y < 0.0 or enemy_position.y > 10.0:
 				return false
-			if float(health_value) < 0.0 or float(health_value) > 45.0:
+			if float(health_value) < 0.0 or float(health_value) > 100.0:
 				return false
-			enemy_ids.append(enemy_id)
+			enemy_ids[enemy_id] = true
 	return true
 
 

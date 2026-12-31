@@ -17,11 +17,16 @@ func _process(delta: float) -> void:
 func get_snapshot() -> Dictionary:
 	return {"elapsed_seconds": elapsed_seconds}
 
-func restore_snapshot(snapshot: Dictionary) -> bool:
-	var value: Variant = snapshot.get("elapsed_seconds")
-	if not SaveContract.is_finite_number(value) or float(value) < 0.0 or float(value) > 315360000.0:
+func validate_snapshot(snapshot: Variant) -> bool:
+	if not snapshot is Dictionary:
 		return false
-	elapsed_seconds = float(value)
+	var value: Variant = snapshot.get("elapsed_seconds")
+	return SaveContract.is_finite_number(value) and float(value) >= 0.0 and float(value) <= 315360000.0
+
+func restore_snapshot(snapshot: Dictionary) -> bool:
+	if not validate_snapshot(snapshot):
+		return false
+	elapsed_seconds = float(snapshot["elapsed_seconds"])
 	_emit_time()
 	return true
 

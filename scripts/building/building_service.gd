@@ -52,8 +52,8 @@ func get_snapshot() -> Array[Dictionary]:
 		})
 	return snapshot
 
-func restore_snapshot(snapshot: Array) -> bool:
-	if snapshot.size() > MAX_BUILDINGS:
+func validate_snapshot(snapshot: Variant) -> bool:
+	if not snapshot is Array or snapshot.size() > MAX_BUILDINGS:
 		return false
 	var candidate_positions: Array[Vector3] = []
 	for entry in snapshot:
@@ -74,6 +74,15 @@ func restore_snapshot(snapshot: Array) -> bool:
 			if existing_position.distance_to(position) < PLACEMENT_RADIUS * 2.0:
 				return false
 		candidate_positions.append(position)
+	return true
+
+func restore_snapshot(snapshot: Array) -> bool:
+	if not validate_snapshot(snapshot):
+		return false
+	var candidate_positions: Array[Vector3] = []
+	for entry in snapshot:
+		var position_data: Array = entry["position"]
+		candidate_positions.append(Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2])))
 	for building in _buildings:
 		if is_instance_valid(building):
 			building.queue_free()

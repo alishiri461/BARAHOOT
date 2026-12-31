@@ -169,6 +169,7 @@ func _test_save_manager_filesystem() -> void:
 	_expect(bool(save_manager.call("save_game", first_payload)), "save manager writes a valid primary save")
 	_expect(bool(save_manager.call("save_game", second_payload)), "save manager replaces primary while preserving last known-good backup")
 	var latest: Dictionary = save_manager.call("load_game")
+	print("SAVE TEST raw read result: ", save_manager.call("_read_file", String(save_manager.get("storage_directory")).path_join("slot_01.json")))
 	print("SAVE TEST latest result: ", latest)
 	print("SAVE TEST primary content: ", FileAccess.get_file_as_string(String(save_manager.get("storage_directory")).path_join("slot_01.json")))
 	print("SAVE TEST backup content: ", FileAccess.get_file_as_string(String(save_manager.get("storage_directory")).path_join("slot_01.bak")))

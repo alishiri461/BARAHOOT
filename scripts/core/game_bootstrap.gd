@@ -26,6 +26,7 @@ func _ready() -> void:
 	_hud.bind_player(_player)
 	_hud.save_requested.connect(_save_game)
 	_hud.load_requested.connect(_load_game)
+	_hud.restart_requested.connect(_start_new_run)
 	_try_load_game()
 	print("BARAHOOT session initialized. Runtime qualification remains pending.")
 
@@ -67,3 +68,9 @@ func _load_game() -> void:
 				node.queue_free()
 	_hud.refresh_from_player()
 	_hud.show_message("SAVE RECOVERED" if result.get("recovered", false) else "GAME LOADED")
+
+func _start_new_run() -> void:
+	if not SaveManager.clear_save():
+		_hud.show_message("RESTART FAILED — save files could not be cleared.")
+		return
+	get_tree().reload_current_scene()

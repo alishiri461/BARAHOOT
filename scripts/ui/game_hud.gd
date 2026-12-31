@@ -3,6 +3,7 @@ extends CanvasLayer
 
 signal save_requested
 signal load_requested
+signal restart_requested
 
 var _player: PlayerController
 var _status_label: Label
@@ -10,15 +11,20 @@ var _inventory_label: Label
 var _message_label: Label
 var _recipe_buttons: Dictionary = {}
 var _use_bandage_button: Button
+var _touch_controls: TouchControls
+var _death_overlay: Control
 
 func bind_player(player: PlayerController) -> void:
 	_player = player
+	_player.touch_controls = _touch_controls
 	_player.inventory.changed.connect(_on_inventory_changed)
 	_player.survival.stat_changed.connect(_on_survival_changed)
 	_player.crafting.crafted.connect(_on_crafted)
 	_player.player_died.connect(_on_player_died)
 	_on_inventory_changed(_player.inventory.get_snapshot())
 	_refresh_status()
+	if _player.is_dead():
+		_on_player_died()
 
 func show_message(message: String) -> void:
 	if _message_label != null:
@@ -28,9 +34,13 @@ func refresh_from_player() -> void:
 	if is_instance_valid(_player):
 		_on_inventory_changed(_player.inventory.get_snapshot())
 		_refresh_status()
+		if _player.is_dead():
+			_on_player_died()
 
 func _ready() -> void:
 	_build_layout()
+	_build_touch_controls()
+	_build_death_overlay()
 
 func _build_layout() -> void:
 	var root := MarginContainer.new()
@@ -94,6 +104,38 @@ func _build_layout() -> void:
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(help)
 
+func _build_touch_controls() -> void:
+	_touch_controls = TouchControls.new()
+	_touch_controls.name = "TouchControls"
+	_touch_controls.visible = OS.has_feature("mobile")
+	add_child(_touch_controls)
+
+func _build_death_overlay() -> void:
+	var center := CenterContainer.new()
+	center.name = "DeathOverlay"
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.visible = false
+	add_child(center)
+	_death_overlay = center
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(300.0, 150.0)
+	center.add_child(panel)
+	var column := VBoxContainer.new()
+	panel.add_child(column)
+	var title := Label.new()
+	title.text = "YOU DIED"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 30)
+	column.add_child(title)
+	var detail := Label.new()
+	detail.text = "Your survival session has ended."
+	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(detail)
+	var restart_button := Button.new()
+	restart_button.text = "START NEW RUN"
+	restart_button.pressed.connect(func() -> void: restart_requested.emit())
+	column.add_child(restart_button)
+
 func _on_inventory_changed(snapshot: Dictionary) -> void:
 	var entries: Array[String] = []
 	for item_id in snapshot:
@@ -109,7 +151,12 @@ func _on_crafted(_recipe_id: StringName, output_item_id: StringName, amount: int
 	show_message("CRAFTED %s × %d" % [String(output_item_id).to_upper(), amount])
 
 func _on_player_died() -> void:
-	show_message("YOU DIED — restart the game to try again.")
+	show_message("YOU DIED — start a new run to continue.")
+	if _death_overlay != null:
+		_death_overlay.visible = true
+	if _touch_controls != null:
+		_touch_controls.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _refresh_status() -> void:
 	if not is_instance_valid(_player) or _status_label == null:
@@ -122,11 +169,11 @@ func _refresh_actions() -> void:
 		return
 	for recipe_id in _recipe_buttons:
 		var button: Button = _recipe_buttons[recipe_id]
-		button.disabled = not _player.crafting.can_craft(String(recipe_id))
-	_use_bandage_button.disabled = not _player.inventory.has_item("bandage") or _player.survival.health >= _player.survival.max_health
+		button.disabled = _player.is_dead() or not _player.crafting.can_craft(String(recipe_id))
+	_use_bandage_button.disabled = _player.is_dead() or not _player.inventory.has_item("bandage") or _player.survival.health >= _player.survival.max_health
 
 func _on_craft_pressed(recipe_id: String) -> void:
-	if not is_instance_valid(_player) or not _player.crafting.craft(recipe_id):
+	if not is_instance_valid(_player) or _player.is_dead() or not _player.crafting.craft(recipe_id):
 		show_message("CRAFT FAILED — insufficient ingredients or inventory capacity.")
 
 func _on_use_bandage_pressed() -> void:

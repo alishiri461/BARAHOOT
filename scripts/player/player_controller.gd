@@ -23,6 +23,7 @@ signal player_died
 var survival: SurvivalComponent
 var inventory := InventoryService.new()
 var crafting: CraftingService
+var touch_controls: TouchControls
 var _gravity := float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 var _attack_cooldown := 0.0
 var _is_dead := false
@@ -37,6 +38,15 @@ func _ready() -> void:
 	crafting = CraftingService.new(inventory)
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _process(_delta: float) -> void:
+	if _is_dead or not is_instance_valid(touch_controls):
+		return
+	var look_delta := touch_controls.consume_look_delta()
+	if look_delta != Vector2.ZERO:
+		rotate_y(-look_delta.x * mouse_sensitivity)
+		camera_pivot.rotate_x(-look_delta.y * mouse_sensitivity)
+		camera_pivot.rotation.x = clampf(camera_pivot.rotation.x, deg_to_rad(-65.0), deg_to_rad(55.0))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_dead:
@@ -55,22 +65,28 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		return
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	var jump_pressed := Input.is_action_just_pressed("jump") or _consume_touch_action(&"jump")
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
-	elif Input.is_action_just_pressed("jump"):
+	elif jump_pressed:
 		velocity.y = jump_velocity
 
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
+	if is_instance_valid(touch_controls):
+		var touch_vector := touch_controls.get_move_vector()
+		if touch_vector.length_squared() > input_vector.length_squared():
+			input_vector = touch_vector
 	var direction := (global_basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
-	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+	var sprinting := Input.is_action_pressed("sprint") or (is_instance_valid(touch_controls) and touch_controls.sprint_pressed)
+	var speed := sprint_speed if sprinting else walk_speed
 	var target_velocity := direction * speed
 	var rate := acceleration if input_vector.length_squared() > 0.0 else deceleration
 	velocity.x = move_toward(velocity.x, target_velocity.x, rate * delta)
 	velocity.z = move_toward(velocity.z, target_velocity.z, rate * delta)
 
-	if Input.is_action_just_pressed("interact"):
+	if Input.is_action_just_pressed("interact") or _consume_touch_action(&"interact"):
 		_interact()
-	if Input.is_action_just_pressed("attack"):
+	if Input.is_action_just_pressed("attack") or _consume_touch_action(&"attack"):
 		_attack()
 	if Input.is_action_just_pressed("craft_axe"):
 		crafting.craft("stone_axe")
@@ -81,6 +97,12 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("use_bandage"):
 		use_bandage()
 	move_and_slide()
+
+func _consume_touch_action(action: StringName) -> bool:
+	return is_instance_valid(touch_controls) and touch_controls.consume_action(action)
+
+func is_dead() -> bool:
+	return _is_dead
 
 func receive_damage(amount: float) -> void:
 	if survival != null and not _is_dead:

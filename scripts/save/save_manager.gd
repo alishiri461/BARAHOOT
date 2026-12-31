@@ -66,6 +66,13 @@ func load_game() -> Dictionary:
 func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(BACKUP_PATH)
 
+func clear_save() -> bool:
+	## Explicitly called only after the player selects START NEW RUN.
+	for path in [TEMP_PATH, SAVE_PATH, BACKUP_PATH]:
+		if not _remove_if_exists(path):
+			return false
+	return true
+
 func _read_file(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {"ok": false, "error": "missing"}

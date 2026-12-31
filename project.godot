@@ -29,5 +29,5 @@ attack={"deadzone":0.2,"events":[Object(InputEventMouseButton,"button_index":1)]
 craft_axe={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":49)]}
 craft_campfire={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":50)]}
 craft_bandage={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":51)]}
-save_game={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":4194324)]}
-load_game={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":4194328)]}
+save_game={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":4194336)]}
+load_game={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":4194340)]}

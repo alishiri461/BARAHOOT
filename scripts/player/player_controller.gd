@@ -88,10 +88,20 @@ func restore_save_snapshot(snapshot: Dictionary) -> bool:
 	for component in pos:
 		if not (component is int or component is float) or is_nan(float(component)) or is_inf(float(component)):
 			return false
-	if not inventory.restore(snapshot["inventory"]):
+	var inventory_candidate := InventoryService.new()
+	if not inventory_candidate.restore(snapshot["inventory"]):
 		return false
-	if not survival.restore_snapshot(snapshot["survival"]):
+	var stats: Dictionary = snapshot["survival"]
+	for key in ["health", "hunger", "thirst"]:
+		if not stats.has(key):
+			return false
+		var value := float(stats[key])
+		if is_nan(value) or is_inf(value) or value < 0.0 or value > 100.0:
+			return false
+	if not survival.restore_snapshot(stats):
 		return false
+	inventory = inventory_candidate
+	crafting = CraftingService.new(inventory)
 	global_position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
 	rotation.y = float(snapshot.get("rotation_y", 0.0))
 	camera_pivot.rotation.x = clampf(float(snapshot.get("camera_pitch", 0.0)), deg_to_rad(-65.0), deg_to_rad(55.0))

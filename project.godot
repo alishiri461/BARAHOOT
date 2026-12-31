@@ -1,22 +1,27 @@
 ; BARAHOOT - Godot 4.7.2
 config_version=5
+
 [application]
 config/name="BARAHOOT"
 config/description="Offline third-person survival game"
 run/main_scene="res://scenes/bootstrap/main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/quit_on_go_back=true
+
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/handheld/orientation=1
 window/stretch/mode="canvas_items"
+
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.16, 0.19, 0.22, 1)
+
 [autoload]
 SaveManager="*res://scripts/save/save_manager.gd"
+
 [input]
 move_forward={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":87)]}
 move_backward={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":83)]}
@@ -29,5 +34,6 @@ attack={"deadzone":0.2,"events":[Object(InputEventMouseButton,"button_index":1)]
 craft_axe={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":49)]}
 craft_campfire={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":50)]}
 craft_bandage={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":51)]}
+use_bandage={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":52)]}
 save_game={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":4194336)]}
 load_game={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":4194340)]}

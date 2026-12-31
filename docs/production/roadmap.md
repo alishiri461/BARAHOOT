@@ -1,17 +1,20 @@
-# Production roadmap
+# Production Roadmap
 
-| ID | Phase | Scope | Exit evidence |
-|---|---|---|---|
-| ARCH-01 | Foundation | Project settings and module boundaries | Import and parse validation |
-| MVP-01 | Survival loop | Third-person movement, gathering, inventory, survival, enemy and melee | Runtime walkthrough and regression |
-| SAVE-01 | Persistence | Versioned JSON save, validation, temporary write, backup recovery | Round-trip, invalid-file and interrupted-write tests |
-| ITEM-01 | Crafting | Recipe UI, item use and transactional tests | Unit/integration tests |
-| WORLD-01 | World | Final art, terrain, collision and navigation | Device profiling and visual QA |
-| UI-01 | UX | Touch controls, inventory, crafting and pause screens | Android touch QA |
-| BUILD-01 | Base building | Placement preview, collision, costs and persistence | Placement and save/load QA |
-| COMBAT-02 | Combat | Animation, hit windows, effects and enemy variety | Runtime combat QA |
-| ANDROID-01 | Release | Export, performance, lifecycle and packaging | Physical-device checklist |
+## MVP implementation status
 
-SAVE-01 now has a first-pass persistence implementation for player transform, inventory, survival stats and gathered-resource depletion. Runtime and failure-injection qualification remain pending.
+- [x] Project foundation and modular gameplay services
+- [x] Third-person keyboard/mouse movement, melee interaction, resource gathering
+- [x] Survival stats and first enemy controller
+- [x] Versioned JSON save/load with backup recovery (first pass)
+- [x] ITEM-01 first-pass inventory/crafting HUD and bandage consumption
+- [ ] Runtime qualification in Godot 4.7.2
+- [ ] Android export and physical-device performance qualification
 
-No feature is production-ready based only on code presence. Record engine version, device, steps, logs, screenshots/video and regression results. Never report runtime PASS without execution evidence.
+## ITEM-01 scope
+
+- Inventory contents are shown in the HUD and refresh after gathering, crafting, using a bandage, and loading a save.
+- Crafting buttons expose the three existing recipes and disable when ingredients or output capacity are unavailable.
+- Bandages restore up to 35 health and are consumed only when health is below maximum.
+- Keyboard shortcuts remain available: 1/2/3 craft, 4 use bandage.
+
+The axe and campfire remain inventory items only. Equipping tools and placing buildables are not included in ITEM-01.

@@ -1,20 +1,41 @@
-# QA test matrix
+# QA Test Matrix
 
-Runtime status for all rows: **NOT RUN** until evidence is attached.
+All tests remain **NOT RUN** until executed in the target Godot runtime. No runtime or Android export evidence is implied by this document.
 
-| ID | Area | Test | Expected result | Evidence |
-|---|---|---|---|---|
-| SAVE-001 | Save | Save valid player/inventory/survival/resource state | F5 reports GAME SAVED; JSON file exists | Log + file |
-| SAVE-002 | Load | Change player position and inventory, then F9 | Previously saved state restored | Before/after capture |
-| SAVE-003 | Restart | Save, close game, relaunch | Last valid state restored | Video + log |
-| SAVE-004 | Backup | Save twice, corrupt primary JSON, load | Backup restored and warning emitted | Corrupt fixture + log |
-| SAVE-005 | Invalid data | Invalid schema or out-of-range stat values | Payload rejected without partial player mutation | Test log |
-| SAVE-006 | Resource state | Gather a node, save, restart/load | Gathered count remains depleted | Before/after capture |
-| SAVE-007 | Inventory | Save at stack/slot limits and reload | Counts and capacity remain valid | Test log |
-| SAVE-008 | Failure path | Simulate unwritable save directory / failed rename | Error reported; previous backup retained | Error log |
-| CORE-001 | Movement | Walk in four directions | Direction and movement stable | Video |
-| CORE-002 | Survival | Wait and receive enemy damage | Stats decrease and death triggers | Video + log |
-| CORE-003 | Combat | Hit enemy in camera ray | Enemy health decreases and enemy can be defeated | Video |
-| CORE-004 | Crafting | Gather ingredients and press recipe key | Ingredients consumed and output appears | Video |
-| AND-001 | Android | Touch movement and action controls | All core actions usable on touch | Device video |
-| PERF-001 | Android | Profile 10-minute session | No critical frame-time/memory regression | Profiler capture |
+## SAVE-01
+
+| ID | Test | Expected result | Status |
+|---|---|---|---|
+| SAVE-001 | Save a new game | Versioned save is created | NOT RUN |
+| SAVE-002 | Restart with a valid save | Player, inventory, survival stats and resource depletion restore | NOT RUN |
+| SAVE-003 | Corrupt primary save with valid backup | Backup is loaded | NOT RUN |
+| SAVE-004 | Invalid player position/stat data | Restore is rejected without applying invalid state | NOT RUN |
+
+## ITEM-01
+
+| ID | Test | Expected result | Status |
+|---|---|---|---|
+| ITEM-001 | Gather wood, stone and fiber | Inventory HUD updates with correct quantities | NOT RUN |
+| ITEM-002 | Craft stone axe with sufficient materials | Ingredients are removed and one axe is added | NOT RUN |
+| ITEM-003 | Craft campfire kit with sufficient materials | Ingredients are removed and one kit is added | NOT RUN |
+| ITEM-004 | Craft bandage with 3 fiber | Fiber is consumed and one bandage is added | NOT RUN |
+| ITEM-005 | Attempt crafting without ingredients | Craft action is unavailable or rejected; inventory unchanged | NOT RUN |
+| ITEM-006 | Use bandage below maximum health | One bandage is consumed and health increases by up to 35 | NOT RUN |
+| ITEM-007 | Use bandage at maximum health or with none | Action is disabled/rejected and inventory unchanged | NOT RUN |
+| ITEM-008 | Load save after crafting/using item | Inventory HUD and available craft actions reflect restored state | NOT RUN |
+
+## CORE
+
+| ID | Test | Expected result | Status |
+|---|---|---|---|
+| CORE-001 | Move in four directions | Player moves relative to facing/camera basis as designed | NOT RUN |
+| CORE-002 | Sprint and jump | Movement and jump remain responsive | NOT RUN |
+| CORE-003 | Mouse look and recapture | Camera pitch is clamped and mouse can be recaptured | NOT RUN |
+| CORE-004 | Enemy pursuit and melee | Enemy pursues within range and takes melee damage | NOT RUN |
+
+## Platform and performance
+
+| ID | Test | Expected result | Status |
+|---|---|---|---|
+| AND-001 | Export and launch Android build | App launches and touch controls are usable | NOT RUN |
+| PERF-001 | 10-minute mid-tier Android session | No critical frame-time or stability regression | NOT RUN |

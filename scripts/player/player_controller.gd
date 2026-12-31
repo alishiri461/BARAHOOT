@@ -1,7 +1,9 @@
 class_name PlayerController
 extends CharacterBody3D
+
 signal inventory_changed(snapshot: Dictionary)
 signal player_died
+
 @export_category("Movement")
 @export var walk_speed := 4.0
 @export var sprint_speed := 6.5
@@ -11,9 +13,13 @@ signal player_died
 @export_category("Combat")
 @export var melee_damage := 25.0
 @export var interaction_distance := 3.0
+@export_category("Items")
+@export var bandage_heal_amount := 35.0
 @export_category("Camera")
 @export var mouse_sensitivity := 0.004
+
 @onready var camera_pivot: Node3D = $CameraPivot
+
 var survival: SurvivalComponent
 var inventory := InventoryService.new()
 var crafting: CraftingService
@@ -45,6 +51,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= _gravity * delta
 	elif Input.is_action_just_pressed("jump"):
 		velocity.y = jump_velocity
+
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 	var direction := (global_basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
 	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
@@ -52,6 +59,7 @@ func _physics_process(delta: float) -> void:
 	var rate := acceleration if input_vector.length_squared() > 0.0 else deceleration
 	velocity.x = move_toward(velocity.x, target.x, rate * delta)
 	velocity.z = move_toward(velocity.z, target.z, rate * delta)
+
 	if Input.is_action_just_pressed("interact"):
 		_interact()
 	if Input.is_action_just_pressed("attack"):
@@ -62,11 +70,22 @@ func _physics_process(delta: float) -> void:
 		_craft("campfire")
 	if Input.is_action_just_pressed("craft_bandage"):
 		_craft("bandage")
+	if Input.is_action_just_pressed("use_bandage"):
+		use_bandage()
 	move_and_slide()
 
 func receive_damage(amount: float) -> void:
 	if survival != null:
 		survival.apply_damage(amount)
+
+func use_bandage() -> bool:
+	if survival == null or survival.health >= survival.max_health or not inventory.has_item("bandage"):
+		return false
+	if not inventory.remove_item("bandage", 1):
+		return false
+	survival.restore_health(bandage_heal_amount)
+	inventory_changed.emit(inventory.get_snapshot())
+	return true
 
 func get_save_snapshot() -> Dictionary:
 	return {
@@ -88,6 +107,10 @@ func restore_save_snapshot(snapshot: Dictionary) -> bool:
 	for component in pos:
 		if not (component is int or component is float) or is_nan(float(component)) or is_inf(float(component)):
 			return false
+	var rotation_value := float(snapshot.get("rotation_y", 0.0))
+	var pitch_value := float(snapshot.get("camera_pitch", 0.0))
+	if is_nan(rotation_value) or is_inf(rotation_value) or is_nan(pitch_value) or is_inf(pitch_value):
+		return false
 	var inventory_candidate := InventoryService.new()
 	if not inventory_candidate.restore(snapshot["inventory"]):
 		return false
@@ -103,8 +126,8 @@ func restore_save_snapshot(snapshot: Dictionary) -> bool:
 	inventory = inventory_candidate
 	crafting = CraftingService.new(inventory)
 	global_position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
-	rotation.y = float(snapshot.get("rotation_y", 0.0))
-	camera_pivot.rotation.x = clampf(float(snapshot.get("camera_pitch", 0.0)), deg_to_rad(-65.0), deg_to_rad(55.0))
+	rotation.y = rotation_value
+	camera_pivot.rotation.x = clampf(pitch_value, deg_to_rad(-65.0), deg_to_rad(55.0))
 	inventory_changed.emit(inventory.get_snapshot())
 	return true
 

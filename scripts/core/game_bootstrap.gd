@@ -1,8 +1,17 @@
 extends Node3D
+
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
+const RECIPE_LABELS := {
+	"stone_axe": "Stone Axe  |  3 Wood + 2 Stone",
+	"campfire": "Campfire Kit  |  5 Wood + 4 Stone",
+	"bandage": "Bandage  |  3 Fiber"
+}
+
 var _player: PlayerController
 var _status_label: Label
 var _inventory_label: Label
+var _recipe_buttons: Dictionary = {}
+var _use_bandage_button: Button
 
 func _ready() -> void:
 	_create_world_props()
@@ -16,6 +25,7 @@ func _ready() -> void:
 	_player.player_died.connect(_on_player_died)
 	_create_enemy(Vector3(7.0, 1.0, -5.0))
 	_create_hud()
+	_on_inventory_changed(_player.inventory.get_snapshot())
 	_try_load_game()
 	print("BARAHOOT survival slice initialized; runtime QA pending.")
 
@@ -30,6 +40,8 @@ func _process(_delta: float) -> void:
 		return
 	var stats: SurvivalComponent = _player.survival
 	_status_label.text = "HEALTH %d   HUNGER %d   THIRST %d" % [roundi(stats.health), roundi(stats.hunger), roundi(stats.thirst)]
+	if _use_bandage_button != null:
+		_use_bandage_button.disabled = not _player.inventory.has_item("bandage") or stats.health >= stats.max_health
 
 func _create_world_props() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -103,20 +115,55 @@ func _create_enemy(pos: Vector3) -> void:
 
 func _create_hud() -> void:
 	var layer := CanvasLayer.new()
+	layer.name = "HUD"
 	add_child(layer)
+
 	var panel := PanelContainer.new()
-	panel.position = Vector2(18, 18)
-	panel.custom_minimum_size = Vector2(590, 130)
+	panel.position = Vector2(18.0, 18.0)
+	panel.custom_minimum_size = Vector2(560.0, 205.0)
 	layer.add_child(panel)
+
 	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 7)
 	panel.add_child(column)
+
 	_status_label = Label.new()
+	_status_label.text = "HEALTH 100   HUNGER 100   THIRST 100"
 	column.add_child(_status_label)
+
 	_inventory_label = Label.new()
-	_inventory_label.text = "WASD Move | Shift Sprint | E Gather | LMB Attack | Esc Mouse"
+	_inventory_label.text = "INVENTORY  Empty"
+	_inventory_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_inventory_label)
+
+	var recipe_title := Label.new()
+	recipe_title.text = "CRAFTING"
+	column.add_child(recipe_title)
+
+	var recipe_row := HBoxContainer.new()
+	recipe_row.add_theme_constant_override("separation", 6)
+	column.add_child(recipe_row)
+	for recipe_id in ["stone_axe", "campfire", "bandage"]:
+		var craft_button := Button.new()
+		craft_button.text = String(RECIPE_LABELS[recipe_id])
+		craft_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		craft_button.custom_minimum_size.y = 42.0
+		craft_button.focus_mode = Control.FOCUS_NONE
+		craft_button.pressed.connect(_on_craft_pressed.bind(recipe_id))
+		recipe_row.add_child(craft_button)
+		_recipe_buttons[recipe_id] = craft_button
+
+	var action_row := HBoxContainer.new()
+	column.add_child(action_row)
+	_use_bandage_button = Button.new()
+	_use_bandage_button.text = "Use Bandage (+35 HP)"
+	_use_bandage_button.disabled = true
+	_use_bandage_button.pressed.connect(_on_use_bandage_pressed)
+	action_row.add_child(_use_bandage_button)
+
 	var help := Label.new()
-	help.text = "Craft: 1 Axe | 2 Campfire | 3 Bandage | F5 Save | F9 Load"
+	help.text = "WASD Move | Shift Sprint | Space Jump | E Gather | LMB Attack | 1/2/3 Craft | 4 Use Bandage | F5 Save | F9 Load | Esc Mouse"
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(help)
 
 func _on_inventory_changed(snapshot: Dictionary) -> void:
@@ -124,6 +171,26 @@ func _on_inventory_changed(snapshot: Dictionary) -> void:
 	for item_id in snapshot:
 		entries.append("%s: %d" % [item_id, snapshot[item_id]])
 	_inventory_label.text = "INVENTORY  " + (" | ".join(entries) if not entries.is_empty() else "Empty")
+	_refresh_crafting_buttons()
+
+func _refresh_crafting_buttons() -> void:
+	if not is_instance_valid(_player):
+		return
+	for recipe_id in _recipe_buttons:
+		var button: Button = _recipe_buttons[recipe_id]
+		button.disabled = not _player.crafting.can_craft(String(recipe_id))
+
+func _on_craft_pressed(recipe_id: String) -> void:
+	if not is_instance_valid(_player):
+		return
+	if _player.crafting.craft(recipe_id):
+		_on_inventory_changed(_player.inventory.get_snapshot())
+	else:
+		_status_label.text = "CRAFT FAILED — check ingredients and inventory capacity."
+
+func _on_use_bandage_pressed() -> void:
+	if is_instance_valid(_player) and not _player.use_bandage():
+		_status_label.text = "BANDAGE NOT USED — check health and inventory."
 
 func _on_player_died() -> void:
 	_status_label.text = "YOU DIED — restart the game to try again."
@@ -158,4 +225,5 @@ func _load_game() -> void:
 			node.remaining_yields = clampi(int(saved_resources[node.resource_key]), 0, 20)
 			if node.remaining_yields == 0:
 				node.queue_free()
+	_on_inventory_changed(_player.inventory.get_snapshot())
 	_status_label.text = "SAVE RECOVERED" if result.get("recovered", false) else "GAME LOADED"

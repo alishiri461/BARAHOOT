@@ -59,7 +59,7 @@ jobs:
             exit 1
           fi
 
-      - name: Run domain regression suite
+      - name: Run domain regression suite with leak diagnostics
         run: |
           set -o pipefail
           "$GODOT" --verbose --headless --path . --script res://tests/run_domain_tests.gd 2>&1 | tee "$RUNNER_TEMP/godot-tests.log"

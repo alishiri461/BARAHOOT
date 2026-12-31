@@ -34,7 +34,8 @@
 - [x] Persistent in-game clock and pause/resume menu
 - [x] Persist enemy position, health and defeated state
 - [ ] Expanded base-building pieces, placement previews and dismantling refunds
-- [ ] Progression unlock gates, rewards and additional quests
+- [x] Recipe unlock gates tied to gather/defeat milestones
+- [ ] Progression rewards and additional quests
 - [ ] Final character, animation, environment art, audio and localization
 - [ ] Android lifecycle validation and device performance qualification
 - [ ] Release signing, export presets and release checklist

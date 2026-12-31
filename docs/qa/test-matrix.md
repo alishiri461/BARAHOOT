@@ -1,6 +1,6 @@
 # QA Test Matrix
 
-All tests remain **NOT RUN** until executed in the target Godot runtime. No runtime or Android export evidence is implied by this document.
+All tests remain **NOT RUN** until executed in Godot 4.7.2. Code presence is not runtime evidence.
 
 ## ARCH / Domain regression
 
@@ -11,7 +11,7 @@ All tests remain **NOT RUN** until executed in the target Godot runtime. No runt
 | ARCH-003 | Call WorldBuilder.build twice | Second call is rejected without duplicate world entities | NOT RUN |
 | DOM-001 | Add unknown item or exceed stack limit | Inventory rejects mutation and preserves state | NOT RUN |
 | DOM-002 | Restore fractional, negative or unknown item counts | Restore rejects snapshot without replacing live inventory | NOT RUN |
-| DOM-003 | Fail an inventory transaction | Inventory snapshot remains byte-for-byte equivalent in content | NOT RUN |
+| DOM-003 | Fail an inventory transaction | Inventory snapshot remains equivalent in content | NOT RUN |
 | DOM-004 | Craft with sufficient ingredients | Ingredients and output are committed in one inventory change | NOT RUN |
 | DOM-005 | Craft when output stack is full | Craft is rejected and ingredients remain unchanged | NOT RUN |
 
@@ -25,6 +25,8 @@ All tests remain **NOT RUN** until executed in the target Godot runtime. No runt
 | SAVE-004 | Invalid player position/stat data | Restore is rejected without applying invalid state | NOT RUN |
 | SAVE-005 | Save with unknown inventory ID or invalid resource count | Save is rejected before writing | NOT RUN |
 | SAVE-006 | Fail temporary-file replacement | Previous valid save remains recoverable | NOT RUN |
+| SAVE-007 | Select START NEW RUN | Temporary, primary and backup save files are removed before scene reload | NOT RUN |
+| SAVE-008 | Save deletion fails | Scene does not reload and the HUD reports restart failure | NOT RUN |
 
 ## ITEM-01
 
@@ -39,7 +41,7 @@ All tests remain **NOT RUN** until executed in the target Godot runtime. No runt
 | ITEM-007 | Use bandage at maximum health or with none | Action is disabled/rejected and inventory unchanged | NOT RUN |
 | ITEM-008 | Load save after crafting/using item | Inventory HUD and available craft actions reflect restored state | NOT RUN |
 
-## CORE
+## CORE / Gameplay
 
 | ID | Test | Expected result | Status |
 |---|---|---|---|
@@ -47,10 +49,27 @@ All tests remain **NOT RUN** until executed in the target Godot runtime. No runt
 | CORE-002 | Sprint and jump | Movement and jump remain responsive | NOT RUN |
 | CORE-003 | Mouse look and recapture | Camera pitch is clamped and mouse can be recaptured | NOT RUN |
 | CORE-004 | Enemy pursuit and melee | Enemy pursues within range and takes melee damage | NOT RUN |
+| CORE-005 | Reduce health to zero | Player input is disabled and death overlay is displayed | NOT RUN |
+| CORE-006 | Restore a dead player snapshot | Death overlay is displayed immediately after load | NOT RUN |
+| CORE-007 | Select START NEW RUN | A clean scene starts with full default survival stats and empty inventory | NOT RUN |
+
+## Android touch input
+
+| ID | Test | Expected result | Status |
+|---|---|---|---|
+| AND-001 | Export and launch Android build | App launches without startup errors | NOT RUN |
+| AND-002 | Drag left virtual stick | Player moves in the expected direction and stops on release | NOT RUN |
+| AND-003 | Drag right look area | Camera yaw/pitch respond and pitch remains clamped | NOT RUN |
+| AND-004 | Hold RUN while moving | Sprint speed is applied and returns to walk speed on release | NOT RUN |
+| AND-005 | Tap JMP / USE / ATK | Corresponding action fires once per tap | NOT RUN |
+| AND-006 | Use movement and action fingers simultaneously | Multitouch remains functional without input cancellation | NOT RUN |
+| AND-007 | Rotate, pause/resume and background the app | Input and session lifecycle recover without stuck controls | NOT RUN |
 
 ## Platform and performance
 
 | ID | Test | Expected result | Status |
 |---|---|---|---|
-| AND-001 | Export and launch Android build | App launches and touch movement/action controls are usable | NOT RUN |
 | PERF-001 | 10-minute mid-tier Android session | No critical frame-time or stability regression | NOT RUN |
+| PERF-002 | Record sustained frame time and memory | Measurements meet the agreed device budget | NOT RUN |
+| WIN-001 | Launch and play Windows build | Keyboard/mouse controls and HUD remain functional | NOT RUN |
+

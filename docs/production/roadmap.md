@@ -1,6 +1,6 @@
 # Production Roadmap
 
-## Architecture refactor
+## Architecture and engineering quality
 
 - [x] Extract world spawning from GameBootstrap into WorldBuilder
 - [x] Extract HUD construction and state projection into GameHUD
@@ -9,20 +9,27 @@
 - [x] Add candidate-state inventory transactions
 - [x] Make crafting use a single atomic inventory transaction
 - [x] Strengthen save schema and resource validation
-- [x] Preserve last-known-good backup when primary save is invalid
+- [x] Preserve last-known-good backup when primary save is valid
 - [x] Add dependency-free domain regression test entry point
 - [ ] Execute Godot 4.7.2 headless parse and domain tests
 - [ ] Execute Windows and Android runtime QA
 
-## MVP implementation
+## MVP gameplay implementation
 
 - [x] Project foundation and modular gameplay services
 - [x] Third-person keyboard/mouse movement, melee interaction and resource gathering
 - [x] Survival stats and basic direct-pursuit enemy
 - [x] Versioned JSON save/load with recoverable backup
 - [x] Inventory/crafting HUD and bandage consumption
+- [x] Multitouch virtual movement, camera-look and action controls (implementation only; device QA pending)
+- [x] Death overlay and explicit clean-run restart flow
+- [ ] NavigationMesh-backed enemy pathfinding and obstacle handling
+- [ ] Equipment state and visible held-tool presentation
+- [ ] Limited base-building placement, validation and persistence
+- [ ] Progression and unlock loop
+- [ ] Survival item consumption and food/water gathering loop
 - [ ] Final character, animation, environment art, audio and localization
-- [ ] Android touch controls and lifecycle validation
-- [ ] Final world collision/navigation and device performance qualification
+- [ ] Android lifecycle validation and device performance qualification
+- [ ] Release signing, export presets and release checklist
 
 No phase is production-qualified based only on code presence. Runtime evidence must include engine/build, device, steps, logs, screenshots/video where relevant and regression results.

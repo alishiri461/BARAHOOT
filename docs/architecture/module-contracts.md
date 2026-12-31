@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Composition root | Runtime lifecycle and dependency wiring | Create world/player/building service/HUD; coordinate save/load | Domain calculations or HUD internals |
 | Item catalog | Stable item IDs, category and stack limits | Static lookup by item ID | Inventory quantities or UI labels |
-| Player | Input, movement, camera, interaction dispatch and player snapshot | Movement and player-facing commands | Save file IO, HUD construction, recipe definitions |
+| Player | Input, movement, camera, interaction dispatch, equipment state and player snapshot | Movement, equipment and player-facing commands | Save file IO, HUD construction, recipe definitions |
 | Combat / AI | Enemy health, perception state, attack timing | Damage receiver and defeated signal | Player input, inventory and HUD |
 | Survival | Health/hunger/thirst simulation | Stat signals, damage, restore and snapshot | HUD layout, inventory or persistence |
 | Inventory | Item quantities, capacity and atomic inventory transactions | Add/remove/query/restore/apply_transaction | Recipes, UI or save files |
@@ -23,6 +23,7 @@
 - A resource node cannot yield after depletion and must have a stable resource key; depleted nodes remain registered so zero-yield state is persisted.
 - Survival values remain finite and within 0..100.
 - Building placement is bounded to the current flat world, rejects occupied positions and consumes one campfire kit only after placement validation.
+- Equipped tool state must reference an owned tool item; the Stone Axe modifies melee damage and wood gathering.
 - Save data is untrusted input. Validate schema, types, ranges, item IDs, resource counts and building transforms before applying it.
 - UI state is derived from domain state and refreshed through signals/snapshots.
 

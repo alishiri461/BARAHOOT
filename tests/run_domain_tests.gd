@@ -67,6 +67,16 @@ func _test_save_contract() -> void:
 	var valid_player := {"position": [0.0, 1.0, -2.0], "rotation_y": 0.5, "camera_pitch": -0.2, "inventory": {"wood": 4, "bandage": 1, "dried_dates": 2, "water_flask": 1}, "survival": {"health": 75.0, "hunger": 90.0, "thirst": 80.0}}
 	var valid_buildings := [{"type": "campfire", "position": [3.0, 0.5, -4.0], "rotation_y": 0.3}]
 	_expect(SaveContract.validate_payload({"player": valid_player, "resources": {"resource_01": 3}, "buildings": valid_buildings}), "save contract accepts valid player, resources and buildings")
+	var equipped_player := valid_player.duplicate(true)
+	equipped_player["inventory"]["stone_axe"] = 1
+	equipped_player["equipped_tool"] = "stone_axe"
+	_expect(SaveContract.validate_player(equipped_player), "save contract accepts an owned equipped stone axe")
+	var invalid_equipped_player := equipped_player.duplicate(true)
+	invalid_equipped_player["equipped_tool"] = "unknown_tool"
+	_expect(not SaveContract.validate_player(invalid_equipped_player), "save contract rejects unknown equipped tools")
+	var missing_tool_player := valid_player.duplicate(true)
+	missing_tool_player["equipped_tool"] = "stone_axe"
+	_expect(not SaveContract.validate_player(missing_tool_player), "save contract rejects equipped tools absent from inventory")
 	var invalid_player := valid_player.duplicate(true)
 	invalid_player["position"][0] = INF
 	_expect(not SaveContract.validate_payload({"player": invalid_player}), "save contract rejects non-finite transforms")

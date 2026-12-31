@@ -25,6 +25,8 @@ var inventory := InventoryService.new()
 var crafting: CraftingService
 var touch_controls: TouchControls
 var building_service: BuildingService
+var _tool_pivot: Node3D
+var _equipped_tool_id := ""
 var _gravity := float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 var _attack_cooldown := 0.0
 var _is_dead := false
@@ -37,8 +39,44 @@ func _ready() -> void:
 	survival.died.connect(_on_died)
 	inventory.changed.connect(func(snapshot: Dictionary) -> void: inventory_changed.emit(snapshot))
 	crafting = CraftingService.new(inventory)
+	_build_tool_visual()
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _build_tool_visual() -> void:
+	var visual_root := get_node_or_null("VisualRoot") as Node3D
+	if visual_root == null:
+		return
+	_tool_pivot = Node3D.new()
+	_tool_pivot.name = "ToolPivot"
+	_tool_pivot.position = Vector3(0.38, 0.92, -0.12)
+	_tool_pivot.visible = false
+	visual_root.add_child(_tool_pivot)
+
+	var handle := MeshInstance3D.new()
+	var handle_mesh := CylinderMesh.new()
+	handle_mesh.top_radius = 0.045
+	handle_mesh.bottom_radius = 0.055
+	handle_mesh.height = 0.72
+	handle.mesh = handle_mesh
+	handle.rotation.z = deg_to_rad(-18.0)
+	var handle_material := StandardMaterial3D.new()
+	handle_material.albedo_color = Color(0.30, 0.16, 0.08)
+	handle_material.roughness = 0.95
+	handle.material_override = handle_material
+	_tool_pivot.add_child(handle)
+
+	var axe_head := MeshInstance3D.new()
+	var head_mesh := BoxMesh.new()
+	head_mesh.size = Vector3(0.34, 0.20, 0.16)
+	axe_head.mesh = head_mesh
+	axe_head.position = Vector3(0.09, 0.31, 0.0)
+	var head_material := StandardMaterial3D.new()
+	head_material.albedo_color = Color(0.42, 0.45, 0.48)
+	head_material.metallic = 0.25
+	head_material.roughness = 0.72
+	axe_head.material_override = head_material
+	_tool_pivot.add_child(axe_head)
 
 func _process(_delta: float) -> void:
 	if _is_dead or not is_instance_valid(touch_controls):
@@ -105,6 +143,16 @@ func _consume_touch_action(action: StringName) -> bool:
 func is_dead() -> bool:
 	return _is_dead
 
+func is_tool_equipped() -> bool:
+	return _equipped_tool_id == "stone_axe"
+
+func equip_stone_axe() -> bool:
+	if _is_dead or not inventory.has_item("stone_axe") or _tool_pivot == null:
+		return false
+	_equipped_tool_id = "" if is_tool_equipped() else "stone_axe"
+	_tool_pivot.visible = is_tool_equipped()
+	return true
+
 func receive_damage(amount: float) -> void:
 	if survival != null and not _is_dead:
 		survival.apply_damage(amount)
@@ -149,13 +197,15 @@ func place_campfire() -> bool:
 	var surface := hit.get("collider") as Node
 	if surface == null or not surface.is_in_group("build_surfaces"):
 		return false
-	return building_service.place_campfire(hit["position"], inventory)
+	var placement_position: Vector3 = hit["position"]
+	return building_service.place_campfire(placement_position, inventory)
 
 func get_save_snapshot() -> Dictionary:
 	return {
 		"position": [global_position.x, global_position.y, global_position.z],
 		"rotation_y": rotation.y,
 		"camera_pitch": camera_pivot.rotation.x,
+		"equipped_tool": _equipped_tool_id,
 		"inventory": inventory.get_snapshot(),
 		"survival": survival.get_snapshot()
 	}
@@ -175,6 +225,9 @@ func restore_save_snapshot(snapshot: Dictionary) -> bool:
 	global_position = Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
 	rotation.y = float(snapshot.get("rotation_y", 0.0))
 	camera_pivot.rotation.x = clampf(float(snapshot.get("camera_pitch", 0.0)), deg_to_rad(-65.0), deg_to_rad(55.0))
+	_equipped_tool_id = String(snapshot.get("equipped_tool", ""))
+	if _tool_pivot != null:
+		_tool_pivot.visible = is_tool_equipped()
 	_is_dead = survival.health <= 0.0
 	inventory_changed.emit(inventory.get_snapshot())
 	return true
@@ -185,12 +238,17 @@ func _interact() -> void:
 		return
 	if target_node is ResourceNode:
 		var resource_node := target_node as ResourceNode
-		if not inventory.can_add_item(resource_node.resource_id, resource_node.yield_amount):
+		var expected_amount := resource_node.yield_amount
+		if resource_node.resource_id == "wood" and is_tool_equipped():
+			expected_amount += 1
+		if not inventory.can_add_item(resource_node.resource_id, expected_amount):
 			return
 	var result: Dictionary = target_node.interact(self)
 	if result.get("ok", false):
 		var item_id := String(result.get("item", ""))
 		var amount := int(result.get("amount", 0))
+		if item_id == "wood" and is_tool_equipped():
+			amount += 1
 		if not inventory.add_item(item_id, amount):
 			push_error("Resource interaction violated inventory preflight invariant.")
 
@@ -200,7 +258,8 @@ func _attack() -> void:
 	_attack_cooldown = 0.55
 	var target_node := _get_aim_target()
 	if target_node != null and target_node.is_in_group("enemies") and target_node.has_method("receive_damage"):
-		target_node.receive_damage(melee_damage)
+		var damage_multiplier := 2.2 if is_tool_equipped() else 1.0
+		target_node.receive_damage(melee_damage * damage_multiplier)
 
 func _get_aim_target() -> Node3D:
 	var camera := get_viewport().get_camera_3d()

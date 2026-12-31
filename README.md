@@ -8,7 +8,7 @@ Third-person offline survival for Android, built with Godot 4.7.2 and GDScript.
 
 **First playable-slice implementation — not runtime-qualified.** The project contains a modular-monolith foundation, third-person keyboard/mouse movement, resource gathering, bounded inventory, survival simulation, a basic enemy, melee interaction, crafting, HUD and first-pass save/load. Primitive geometry is currently used as an engineering test environment.
 
-This is an early playable-slice implementation, not a complete commercial game. Multitouch movement/look/actions, clean-run restart, basic flat-world enemy path following, food/water consumption and limited campfire placement/persistence are implemented in code but remain unqualified until Godot runtime and device tests pass. Final art, animation, equipment visuals, prop-aware navigation, expanded building pieces, progression, audio, localization and release validation remain open.
+This is an early playable-slice implementation, not a complete commercial game. Multitouch movement/look/actions, clean-run restart, basic flat-world enemy path following, food/water consumption, limited campfire placement/persistence and stone axe equip/gameplay modifiers are implemented in code but remain unqualified until Godot runtime and device tests pass. Final art, animation, equipment visuals, prop-aware navigation, expanded building pieces, progression, audio, localization and release validation remain open.
 
 ## Architecture
 
@@ -35,6 +35,7 @@ See docs/architecture/overview.md, docs/architecture/module-contracts.md and ADR
 | Gather / interact | E | USE |
 | Melee attack | Left mouse button | ATK |
 | Craft Stone Axe / Campfire / Bandage | 1 / 2 / 3 or HUD | HUD |
+| Equip Stone Axe | HUD | HUD |
 | Use Bandage | 4 or HUD | HUD |
 | Eat Dates / Drink Water | HUD | HUD |
 | Place Campfire | HUD; aim at clear ground | HUD; aim at clear ground |
@@ -44,7 +45,7 @@ Android orientation is configured to landscape. Touch controls provide multitouc
 
 ## Save system
 
-The first save slot is stored under user://saves/slot_01.json. It persists player position/yaw/camera pitch, inventory (including dried dates, water flasks and campfire kits), survival stats, gathered-resource depletion and placed campfire transforms. Older schema-v1 saves without the optional buildings array remain readable.
+The first save slot is stored under user://saves/slot_01.json. It persists player position/yaw/camera pitch, optional equipped-tool state, inventory (including dried dates, water flasks and campfire kits), survival stats, gathered-resource depletion and placed campfire transforms. Older schema-v1 saves without the optional buildings or equipped-tool fields remain readable.
 
 The JSON envelope has a schema version and timestamp. Payloads are validated before restore. A previously valid primary is copied to a backup before replacement; a valid backup is used when the primary is invalid. The replacement sequence is recoverable but is not guaranteed to be atomic on every filesystem.
 
@@ -62,7 +63,7 @@ This command is documented but has not been executed in the current development 
 1. Install Godot 4.7.2.
 2. Import the folder containing project.godot.
 3. Run the main scene.
-4. Exercise movement, gathering, crafting, combat, survival consumption, campfire placement and save/load.
+4. Exercise movement, gathering, crafting, combat, survival consumption, equipment, campfire placement and save/load.
 
 Import success is not runtime qualification. Test on Godot 4.7.2 and a physical Android device, capture evidence, inspect errors and profile performance before marking a phase PASS.
 

@@ -42,6 +42,9 @@ All tests remain **NOT RUN** until executed in Godot 4.7.2. Code presence is not
 | ITEM-007 | Place campfire while aiming at resource / enemy / blocked area | Placement is rejected and inventory is unchanged | NOT RUN |
 | ITEM-008 | Place beyond building limit | Placement is rejected and inventory is unchanged | NOT RUN |
 | ITEM-009 | Save and reload placed campfires | Building transforms and count are restored | NOT RUN |
+| ITEM-010 | Equip and unequip Stone Axe | Tool placeholder appears/disappears and state is reflected in HUD | NOT RUN |
+| ITEM-011 | Gather wood with Stone Axe equipped | One extra wood is granted without violating stack capacity | NOT RUN |
+| ITEM-012 | Attack enemy with Stone Axe equipped | Melee damage modifier is applied once per valid attack | NOT RUN |
 
 ## CORE / Gameplay
 

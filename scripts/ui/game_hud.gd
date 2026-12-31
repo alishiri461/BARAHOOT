@@ -14,6 +14,7 @@ var _use_bandage_button: Button
 var _eat_dates_button: Button
 var _drink_water_button: Button
 var _place_campfire_button: Button
+var _equip_axe_button: Button
 var _touch_controls: TouchControls
 var _death_overlay: Control
 
@@ -83,6 +84,11 @@ func _build_layout() -> void:
 		button.pressed.connect(_on_craft_pressed.bind(recipe_id))
 		recipe_row.add_child(button)
 		_recipe_buttons[recipe_id] = button
+	_equip_axe_button = Button.new()
+	_equip_axe_button.text = "Equip Stone Axe"
+	_equip_axe_button.disabled = true
+	_equip_axe_button.pressed.connect(_on_equip_axe_pressed)
+	column.add_child(_equip_axe_button)
 	_use_bandage_button = Button.new()
 	_use_bandage_button.text = "Use Bandage (+35 HP)"
 	_use_bandage_button.disabled = true
@@ -191,6 +197,8 @@ func _refresh_actions() -> void:
 	for recipe_id in _recipe_buttons:
 		var button: Button = _recipe_buttons[recipe_id]
 		button.disabled = _player.is_dead() or not _player.crafting.can_craft(String(recipe_id))
+	_equip_axe_button.disabled = _player.is_dead() or not _player.inventory.has_item("stone_axe")
+	_equip_axe_button.text = "Unequip Stone Axe" if _player.is_tool_equipped() else "Equip Stone Axe"
 	_use_bandage_button.disabled = _player.is_dead() or not _player.inventory.has_item("bandage") or _player.survival.health >= _player.survival.max_health
 	_eat_dates_button.disabled = _player.is_dead() or not _player.inventory.has_item("dried_dates") or (_player.survival.hunger >= 100.0 and _player.survival.thirst >= 100.0)
 	_drink_water_button.disabled = _player.is_dead() or not _player.inventory.has_item("water_flask") or _player.survival.thirst >= 100.0
@@ -199,6 +207,11 @@ func _refresh_actions() -> void:
 func _on_craft_pressed(recipe_id: String) -> void:
 	if not is_instance_valid(_player) or _player.is_dead() or not _player.crafting.craft(recipe_id):
 		show_message("CRAFT FAILED — insufficient ingredients or inventory capacity.")
+
+func _on_equip_axe_pressed() -> void:
+	if is_instance_valid(_player) and not _player.equip_stone_axe():
+		show_message("STONE AXE NOT EQUIPPED — craft or carry one first.")
+	_refresh_actions()
 
 func _on_use_bandage_pressed() -> void:
 	if is_instance_valid(_player) and not _player.use_bandage():

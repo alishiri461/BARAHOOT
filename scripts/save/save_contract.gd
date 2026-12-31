@@ -27,6 +27,12 @@ static func validate_player(player: Variant) -> bool:
 	var inventory_candidate := InventoryService.new()
 	if not inventory_candidate.restore(player["inventory"]):
 		return false
+	if player.has("equipped_tool"):
+		var equipped_tool := String(player["equipped_tool"])
+		if equipped_tool != "" and equipped_tool != "stone_axe":
+			return false
+		if equipped_tool != "" and not inventory_candidate.has_item(equipped_tool):
+			return false
 	if not player.has("survival") or not player["survival"] is Dictionary:
 		return false
 	var stats: Dictionary = player["survival"]

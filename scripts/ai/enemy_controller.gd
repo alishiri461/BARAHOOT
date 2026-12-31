@@ -10,15 +10,21 @@ signal defeated
 @export var attack_damage := 8.0
 @export var attack_interval := 1.25
 
+@onready var _navigation_agent: NavigationAgent3D = get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+
 var health := 45.0
 var state: int = EnemyState.ID.IDLE
 var _attack_timer := 0.0
 var _target: Node3D
+var _last_navigation_target := Vector3(INF, INF, INF)
 var _gravity := float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 
 func _ready() -> void:
 	health = max_health
 	add_to_group("enemies")
+	if _navigation_agent != null:
+		_navigation_agent.path_desired_distance = 0.45
+		_navigation_agent.target_desired_distance = maxf(0.5, attack_range * 0.8)
 
 func _physics_process(delta: float) -> void:
 	if state == EnemyState.ID.DEAD:
@@ -33,25 +39,45 @@ func _physics_process(delta: float) -> void:
 		_stop_horizontal(delta)
 		move_and_slide()
 		return
+
 	var offset := _target.global_position - global_position
 	offset.y = 0.0
 	var distance := offset.length()
 	if distance > detection_range:
 		_set_state(EnemyState.ID.IDLE)
+		_last_navigation_target = Vector3(INF, INF, INF)
 		_stop_horizontal(delta)
 	elif distance > attack_range:
 		_set_state(EnemyState.ID.CHASE)
-		var direction := offset.normalized()
+		var direction := _get_chase_direction(offset)
 		velocity.x = direction.x * move_speed
 		velocity.z = direction.z * move_speed
-		look_at(Vector3(_target.global_position.x, global_position.y, _target.global_position.z))
+		if direction.length_squared() > 0.01:
+			look_at(global_position + direction)
 	else:
 		_set_state(EnemyState.ID.ATTACK)
+		_last_navigation_target = Vector3(INF, INF, INF)
 		_stop_horizontal(delta)
 		if _attack_timer <= 0.0 and _target.has_method("receive_damage"):
 			_target.receive_damage(attack_damage)
 			_attack_timer = attack_interval
 	move_and_slide()
+
+func _get_chase_direction(direct_offset: Vector3) -> Vector3:
+	if _navigation_agent == null:
+		return direct_offset.normalized()
+	var target_position := _target.global_position
+	if _last_navigation_target.distance_to(target_position) >= 0.65:
+		_navigation_agent.target_position = target_position
+		_last_navigation_target = target_position
+	var next_path_position := _navigation_agent.get_next_path_position()
+	var path_direction := next_path_position - global_position
+	path_direction.y = 0.0
+	if not _navigation_agent.is_navigation_finished() and path_direction.length_squared() > 0.04:
+		return path_direction.normalized()
+	# Navigation data can be unavailable during initial map synchronization.
+	# Direct pursuit remains a safe fallback for this open-world MVP.
+	return direct_offset.normalized()
 
 func receive_damage(amount: float) -> void:
 	if amount <= 0.0 or state == EnemyState.ID.DEAD:

@@ -10,7 +10,7 @@ All tests remain **NOT RUN** until executed in Godot 4.7.2. Code presence is not
 | ARCH-002 | Instantiate main scene | Composition root creates one world, player and HUD without parser/runtime errors | NOT RUN |
 | ARCH-003 | Call WorldBuilder.build twice | Second call is rejected without duplicate world entities | NOT RUN |
 | DOM-001 | Add unknown item or exceed stack limit | Inventory rejects mutation and preserves state | NOT RUN |
-| DOM-002 | Restore fractional, negative or unknown item counts | Restore rejects snapshot without replacing live inventory | NOT RUN |
+| DOM-002 | Restore fractional, negative or unknown item counts | Restore rejects snapshot without replacing live state | NOT RUN |
 | DOM-003 | Fail an inventory transaction | Inventory snapshot remains equivalent in content | NOT RUN |
 | DOM-004 | Craft with sufficient ingredients | Ingredients and output are committed in one inventory change | NOT RUN |
 | DOM-005 | Craft when output stack is full | Craft is rejected and ingredients remain unchanged | NOT RUN |
@@ -49,9 +49,10 @@ All tests remain **NOT RUN** until executed in Godot 4.7.2. Code presence is not
 | CORE-002 | Sprint and jump | Movement and jump remain responsive | NOT RUN |
 | CORE-003 | Mouse look and recapture | Camera pitch is clamped and mouse can be recaptured | NOT RUN |
 | CORE-004 | Enemy pursuit and melee | Enemy pursues within range and takes melee damage | NOT RUN |
-| CORE-005 | Reduce health to zero | Player input is disabled and death overlay is displayed | NOT RUN |
-| CORE-006 | Restore a dead player snapshot | Death overlay is displayed immediately after load | NOT RUN |
-| CORE-007 | Select START NEW RUN | A clean scene starts with full default survival stats and empty inventory | NOT RUN |
+| CORE-005 | Enemy navigation with a valid map | Agent follows a valid path and uses direct fallback when no path is ready | NOT RUN |
+| CORE-006 | Reduce health to zero | Player input is disabled and death overlay is displayed | NOT RUN |
+| CORE-007 | Restore a dead player snapshot | Death overlay is displayed immediately after load | NOT RUN |
+| CORE-008 | Select START NEW RUN | A clean scene starts with full default survival stats and empty inventory | NOT RUN |
 
 ## Android touch input
 
@@ -72,4 +73,3 @@ All tests remain **NOT RUN** until executed in Godot 4.7.2. Code presence is not
 | PERF-001 | 10-minute mid-tier Android session | No critical frame-time or stability regression | NOT RUN |
 | PERF-002 | Record sustained frame time and memory | Measurements meet the agreed device budget | NOT RUN |
 | WIN-001 | Launch and play Windows build | Keyboard/mouse controls and HUD remain functional | NOT RUN |
-

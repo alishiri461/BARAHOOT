@@ -26,6 +26,7 @@ func build() -> void:
 		push_error("WorldBuilder must be inside the scene tree before build().")
 		return
 	_built = true
+	_create_navigation_region()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world_seed
 	var index := 0
@@ -37,6 +38,23 @@ func build() -> void:
 			_create_resource(world_position, String(definition["id"]), int(definition["kind"]), "resource_%02d" % index)
 			index += 1
 	_create_enemy(Vector3(7.0, 1.0, -5.0))
+
+func _create_navigation_region() -> void:
+	## Initial flat-world navigation polygon. Prop-aware baking is a separate QA gate.
+	var region := NavigationRegion3D.new()
+	region.name = "NavigationRegion"
+	var navigation_mesh := NavigationMesh.new()
+	navigation_mesh.agent_radius = 0.55
+	navigation_mesh.agent_height = 1.8
+	navigation_mesh.vertices = PackedVector3Array([
+		Vector3(-37.0, 0.51, 37.0),
+		Vector3(37.0, 0.51, 37.0),
+		Vector3(37.0, 0.51, -37.0),
+		Vector3(-37.0, 0.51, -37.0)
+	])
+	navigation_mesh.add_polygon(PackedInt32Array([0, 1, 2, 3]))
+	region.navigation_mesh = navigation_mesh
+	add_child(region)
 
 func _create_resource(world_position: Vector3, item_id: String, kind: int, resource_key: String) -> void:
 	var node := ResourceNode.new()
@@ -95,6 +113,12 @@ func _create_enemy(world_position: Vector3) -> void:
 	visual.position.y = 0.9
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color(0.38, 0.12, 0.10)
+	material.roughness = 0.95
 	visual.material_override = material
 	enemy.add_child(visual)
+	var navigation_agent := NavigationAgent3D.new()
+	navigation_agent.name = "NavigationAgent3D"
+	navigation_agent.path_desired_distance = 0.45
+	navigation_agent.target_desired_distance = 1.0
+	enemy.add_child(navigation_agent)
 	add_child(enemy)

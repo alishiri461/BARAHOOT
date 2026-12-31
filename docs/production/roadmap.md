@@ -21,9 +21,10 @@
 - [x] Survival stats and basic direct-pursuit enemy
 - [x] Versioned JSON save/load with recoverable backup
 - [x] Inventory/crafting HUD and bandage consumption
-- [x] Multitouch virtual movement, camera-look and action controls (implementation only; device QA pending)
+- [x] Multitouch virtual movement, camera-look and action controls (device QA pending)
 - [x] Death overlay and explicit clean-run restart flow
-- [ ] NavigationMesh-backed enemy pathfinding and obstacle handling
+- [x] NavigationAgent3D path-following integration with direct-pursuit fallback
+- [ ] Prop-aware NavigationMesh baking and obstacle avoidance
 - [ ] Equipment state and visible held-tool presentation
 - [ ] Limited base-building placement, validation and persistence
 - [ ] Progression and unlock loop
@@ -31,5 +32,7 @@
 - [ ] Final character, animation, environment art, audio and localization
 - [ ] Android lifecycle validation and device performance qualification
 - [ ] Release signing, export presets and release checklist
+
+The initial navigation polygon covers the flat open-world play area. It does not yet carve resource props or other obstacles out of the navigation mesh. Enemy path following is therefore an incremental improvement, not obstacle-aware navigation qualification.
 
 No phase is production-qualified based only on code presence. Runtime evidence must include engine/build, device, steps, logs, screenshots/video where relevant and regression results.

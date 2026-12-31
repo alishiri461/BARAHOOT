@@ -9,7 +9,7 @@ BARAHOOT is an offline, single-player Godot application implemented as a modular
 | Layer | Responsibilities | Current implementation |
 |---|---|---|
 | Composition / Application | Build the session, wire dependencies, coordinate save/load | scripts/core/game_bootstrap.gd |
-| Domain | Item identity, inventory invariants, crafting rules, survival rules, enemy behavior and resource-node rules | scripts/items, scripts/inventory, scripts/crafting, scripts/survival, scripts/ai, scripts/world/resource_node.gd |
+| Domain | Item identity, numeric guards, inventory invariants, crafting rules, survival rules, enemy behavior and resource-node rules | scripts/core/numeric_validation.gd, scripts/items, scripts/inventory, scripts/crafting, scripts/survival, scripts/ai, scripts/world/resource_node.gd |
 | Presentation | HUD rendering and player commands; no authoritative gameplay rules | scripts/ui/game_hud.gd |
 | World composition | Spawn world entities and register stable runtime identities | scripts/world/world_builder.gd, world_registry.gd |
 | Infrastructure | Save file serialization, validation, backup and recovery | scripts/save |
@@ -63,7 +63,7 @@ main.tscn
 
 ### Save / load
 1. Composition root requests a snapshot from the player and resource nodes.
-2. SaveContract validates finite transforms, known item IDs, bounded stacks/stats and resource counts.
+2. SaveContract validates finite transforms, known item IDs, bounded stacks/stats and resource counts. NumericValidation accepts only finite integral values for integer fields, then restore normalizes them to int.
 3. SaveManager writes a bounded JSON envelope to a temporary file.
 4. A previously valid primary save is copied to backup before replacement.
 5. On read, primary is validated; backup is tried only if primary is invalid.
@@ -95,11 +95,11 @@ The target is a mid-range Android device using GL Compatibility. This is a targe
 - No runtime qualification is implied by code review or repository changes.
 
 
-## Architecture review update — 2026-12-31
+## Architecture review update — 2027-01-01
 
 The current code also has these explicit limitations:
 - PlayerController is a gameplay facade but still combines movement, camera, interaction, crafting, consumables, equipment and building commands. Extract these responsibilities after a stable runtime QA baseline.
 - BuildingService currently combines placement policy, physics overlap queries, inventory kit consumption and campfire node construction. Split definitions, validation, inventory transaction and scene factory before adding walls/storage.
 - Enemy persistence now accepts a bounded collection of unique stable IDs and the implemented hostile_basic archetype. Runtime preflight matches the saved set to the authored world before applying entity state; additional archetypes and dynamic spawn/despawn remain open.
 - Session restore now preflights resources, buildings, clock, progression and enemy identities before mutation. Commit is still sequential, so future modules with fallible restore operations need prepared candidates or rollback.
-- Domain tests do not yet cover filesystem failure recovery, full scene interactions, physics placement or Android lifecycle.
+- Domain tests cover valid primary save, backup recovery and clear-save behavior; injected filesystem failures, full scene interactions, physics placement and Android lifecycle remain untested.

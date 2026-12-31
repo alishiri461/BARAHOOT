@@ -1,9 +1,16 @@
 extends Node
 ## Persistence adapter. Validates the complete envelope and retains a last-known-good backup.
 const SAVE_DIR := "user://saves"
-const SAVE_PATH := SAVE_DIR + "/slot_01.json"
-const TEMP_PATH := SAVE_DIR + "/slot_01.tmp"
-const BACKUP_PATH := SAVE_DIR + "/slot_01.bak"
+var storage_directory := SAVE_DIR
+
+func _primary_path() -> String:
+	return storage_directory.path_join("slot_01.json")
+
+func _temp_path() -> String:
+	return storage_directory.path_join("slot_01.tmp")
+
+func _backup_path() -> String:
+	return storage_directory.path_join("slot_01.bak")
 
 func save_game(payload: Dictionary) -> bool:
 	if not SaveContract.validate_payload(payload):
@@ -14,12 +21,12 @@ func save_game(payload: Dictionary) -> bool:
 	if encoded.is_empty() or encoded.to_utf8_buffer().size() > SaveContract.MAX_SAVE_BYTES:
 		push_error("Save serialization failed or exceeded the size limit.")
 		return false
-	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_DIR)) != OK:
+	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(storage_directory)) != OK:
 		push_error("Could not create save directory.")
 		return false
-	if not _remove_if_exists(TEMP_PATH):
+	if not _remove_if_exists(_temp_path()):
 		return false
-	var file := FileAccess.open(TEMP_PATH, FileAccess.WRITE)
+	var file := FileAccess.open(_temp_path(), FileAccess.WRITE)
 	if file == null:
 		push_error("Could not open temporary save file: " + str(FileAccess.get_open_error()))
 		return false
@@ -28,47 +35,47 @@ func save_game(payload: Dictionary) -> bool:
 	var write_error := file.get_error()
 	file.close()
 	if write_error != OK:
-		_remove_if_exists(TEMP_PATH)
+		_remove_if_exists(_temp_path())
 		push_error("Temporary save write failed: " + str(write_error))
 		return false
-	if FileAccess.file_exists(SAVE_PATH):
-		var previous_primary := _read_file(SAVE_PATH)
+	if FileAccess.file_exists(_primary_path()):
+		var previous_primary := _read_file(_primary_path())
 		if previous_primary.get("ok", false):
-			if not _remove_if_exists(BACKUP_PATH):
-				_remove_if_exists(TEMP_PATH)
+			if not _remove_if_exists(_backup_path()):
+				_remove_if_exists(_temp_path())
 				return false
-			var backup_error := DirAccess.copy_absolute(ProjectSettings.globalize_path(SAVE_PATH), ProjectSettings.globalize_path(BACKUP_PATH))
+			var backup_error := DirAccess.copy_absolute(ProjectSettings.globalize_path(_primary_path()), ProjectSettings.globalize_path(_backup_path()))
 			if backup_error != OK:
-				_remove_if_exists(TEMP_PATH)
+				_remove_if_exists(_temp_path())
 				push_error("Could not preserve previous valid save.")
 				return false
-		if not _remove_if_exists(SAVE_PATH):
-			_remove_if_exists(TEMP_PATH)
+		if not _remove_if_exists(_primary_path()):
+			_remove_if_exists(_temp_path())
 			return false
-	var rename_error := DirAccess.rename_absolute(ProjectSettings.globalize_path(TEMP_PATH), ProjectSettings.globalize_path(SAVE_PATH))
+	var rename_error := DirAccess.rename_absolute(ProjectSettings.globalize_path(_temp_path()), ProjectSettings.globalize_path(_primary_path()))
 	if rename_error != OK:
-		if FileAccess.file_exists(BACKUP_PATH) and not FileAccess.file_exists(SAVE_PATH):
-			DirAccess.copy_absolute(ProjectSettings.globalize_path(BACKUP_PATH), ProjectSettings.globalize_path(SAVE_PATH))
+		if FileAccess.file_exists(_backup_path()) and not FileAccess.file_exists(_primary_path()):
+			DirAccess.copy_absolute(ProjectSettings.globalize_path(_backup_path()), ProjectSettings.globalize_path(_primary_path()))
 		push_error("Could not finalize save file: " + str(rename_error))
 		return false
 	return true
 
 func load_game() -> Dictionary:
-	var primary := _read_file(SAVE_PATH)
+	var primary := _read_file(_primary_path())
 	if primary.get("ok", false):
 		return {"ok": true, "payload": primary["payload"], "recovered": false}
-	var backup := _read_file(BACKUP_PATH)
+	var backup := _read_file(_backup_path())
 	if backup.get("ok", false):
 		push_warning("Primary save invalid; loaded the last known-good backup.")
 		return {"ok": true, "payload": backup["payload"], "recovered": true}
 	return {"ok": false, "error": "No valid save slot found."}
 
 func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists(BACKUP_PATH)
+	return FileAccess.file_exists(_primary_path()) or FileAccess.file_exists(_backup_path())
 
 func clear_save() -> bool:
 	## Explicitly called only after the player selects START NEW RUN.
-	for path in [TEMP_PATH, SAVE_PATH, BACKUP_PATH]:
+	for path in [_temp_path(), _primary_path(), _backup_path()]:
 		if not _remove_if_exists(path):
 			return false
 	return true

@@ -41,8 +41,8 @@ Keep the Modular Monolith. The game is single-player/offline, runs as one Godot 
 ## Remaining work — ordered
 
 ### P0: correctness and qualification
-- Confirm CI passes import/parse, main-scene smoke, domain suite and leak detection.
-- Add SaveManager integration tests for valid primary, corrupt primary + valid backup, temp-write/rename failures and clear-save failure.
+- Confirm CI passes import/parse, main-scene smoke, expanded domain suite, filesystem recovery tests and leak detection.
+- Add SaveManager integration tests for valid primary, corrupt primary + valid backup and clear-save behavior. Temp-write/rename failure injection remains open.
 - Add restore atomicity tests proving invalid world snapshots do not mutate player/resources/buildings/clock/progression/enemy.
 - Execute Windows GUI QA and physical Android export/device QA with evidence.
 

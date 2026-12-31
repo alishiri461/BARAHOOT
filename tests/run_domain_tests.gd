@@ -12,6 +12,7 @@ func _run() -> void:
 	_test_crafting()
 	_test_survival_consumables()
 	_test_save_contract()
+	_test_save_manager_filesystem()
 	_test_resource_snapshot_contract()
 	_test_quest_progression()
 	_test_world_clock()
@@ -146,6 +147,35 @@ func _test_save_contract() -> void:
 	unknown_archetype_payload["enemies"][1]["archetype_id"] = "unknown"
 	_expect(not SaveContract.validate_payload(unknown_archetype_payload), "save contract rejects unknown enemy archetypes")
 
+
+
+func _test_save_manager_filesystem() -> void:
+	var previous_directory := SaveManager.storage_directory
+	SaveManager.storage_directory = "user://barahoot_test_saves"
+	_expect(SaveManager.clear_save(), "save manager clears the isolated test slot before running")
+	var first_payload := {
+		"player": {
+			"position": [0.0, 1.0, 0.0],
+			"inventory": {"wood": 2},
+			"survival": {"health": 80.0, "hunger": 90.0, "thirst": 70.0}
+		}
+	}
+	var second_payload: Dictionary = first_payload.duplicate(true)
+	second_payload["player"]["survival"]["health"] = 60.0
+	_expect(SaveManager.save_game(first_payload), "save manager writes a valid primary save")
+	_expect(SaveManager.save_game(second_payload), "save manager replaces primary while preserving last known-good backup")
+	var latest := SaveManager.load_game()
+	_expect(latest.get("ok", false) and not latest.get("recovered", true) and is_equal_approx(float(latest["payload"]["player"]["survival"]["health"]), 60.0), "save manager loads a valid primary save")
+	var primary_file := FileAccess.open(SaveManager.storage_directory.path_join("slot_01.json"), FileAccess.WRITE)
+	_expect(primary_file != null, "save manager test can corrupt the isolated primary file")
+	if primary_file != null:
+		primary_file.store_string("{ invalid json")
+		primary_file.close()
+	var recovered := SaveManager.load_game()
+	_expect(recovered.get("ok", false) and recovered.get("recovered", false) and is_equal_approx(float(recovered["payload"]["player"]["survival"]["health"]), 80.0), "save manager recovers corrupt primary from last known-good backup")
+	_expect(SaveManager.clear_save() and not SaveManager.has_save(), "save manager clears primary and backup files")
+	SaveManager.storage_directory = previous_directory
+	SaveManager.clear_save()
 
 func _test_resource_snapshot_contract() -> void:
 	var expected_keys: Array[String] = ["resource_00", "resource_01"]

@@ -52,7 +52,7 @@ Android orientation is configured to landscape. Touch controls provide multitouc
 4. Defeat the hostile creature.
 5. Place a campfire.
 
-This event-driven onboarding chain is persisted, but does not yet grant rewards or unlock additional recipes.
+This event-driven onboarding chain is persisted. Gathering 5 wood and 3 stone unlocks the Stone Axe recipe; defeating the hostile creature unlocks the Campfire Kit recipe. Bandages remain available from the start. Quest rewards and additional quests are not implemented yet.
 
 ## Save system
 
@@ -67,14 +67,14 @@ Enemy position/health/death state, world time and onboarding progression are per
 With Godot 4.7.2 installed and the project imported, run:
 godot --headless --path . --script res://tests/run_domain_tests.gd
 
-This command is documented but has not been executed in the current development environment.
+GitHub Actions runs the Godot 4.7.2 import/parse check, main-scene startup smoke test and this domain suite on pushes to the development branch. Check the latest workflow result before treating a build as qualified.
 
 ## Open the project
 
 1. Install Godot 4.7.2.
 2. Import the folder containing project.godot.
 3. Run the main scene.
-4. Exercise movement, gathering, crafting, combat, survival consumption, equipment, campfire placement and save/load.
+4. Exercise movement, gathering, recipe unlocks, crafting, combat, survival consumption, equipment, campfire placement/dismantling, pause/resume and save/load.
 
 Import success is not runtime qualification. Test on Godot 4.7.2 and a physical Android device, capture evidence, inspect errors and profile performance before marking a phase PASS.
 

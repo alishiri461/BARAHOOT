@@ -72,6 +72,8 @@ All tests remain **NOT RUN** until executed in Godot 4.7.2. Code presence is not
 | PROG-002 | Gather wood and stone targets | Objective advances at each threshold | NOT RUN |
 | PROG-003 | Craft axe, defeat enemy and place campfire | Onboarding chain reaches complete state | NOT RUN |
 | PROG-004 | Save/reload progression | Current step and counters restore | NOT RUN |
+| PROG-005 | Gather 5 wood and 3 stone | Stone Axe recipe unlocks; it remains unavailable before both thresholds | NOT RUN |
+| PROG-006 | Defeat hostile creature | Campfire Kit recipe unlocks; it remains unavailable before defeat | NOT RUN |
 | TIME-001 | Advance clock across midnight | Day/time labels roll over correctly | NOT RUN |
 | TIME-002 | Pause and resume | Gameplay and clock stop while paused | NOT RUN |
 | TIME-003 | Save/reload | Elapsed world time restores | NOT RUN |

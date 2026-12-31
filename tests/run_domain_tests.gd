@@ -103,6 +103,8 @@ func _test_world_clock() -> void:
 	var restored := WorldClock.new()
 	_expect(restored.restore_snapshot(clock.get_snapshot()), "world clock restores valid elapsed time")
 	_expect(not restored.restore_snapshot({"elapsed_seconds": INF}), "world clock rejects non-finite elapsed time")
+	clock.free()
+	restored.free()
 
 func _test_save_contract() -> void:
 	var valid_player := {"position": [0.0, 1.0, -2.0], "rotation_y": 0.5, "camera_pitch": -0.2, "inventory": {"wood": 4, "bandage": 1, "dried_dates": 2, "water_flask": 1}, "survival": {"health": 75.0, "hunger": 90.0, "thirst": 80.0}}

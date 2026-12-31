@@ -63,7 +63,7 @@ jobs:
         run: |
           set -o pipefail
           "$GODOT" --headless --path . --script res://tests/run_domain_tests.gd 2>&1 | tee "$RUNNER_TEMP/godot-tests.log"
-          if grep -E "SCRIPT ERROR:|Parse Error:|Compile Error:" "$RUNNER_TEMP/godot-tests.log"; then
+          if grep -E "SCRIPT ERROR:|Parse Error:|Compile Error:|ObjectDB instances were leaked|resources still in use" "$RUNNER_TEMP/godot-tests.log"; then
             echo "Godot reported test script errors."
             exit 1
           fi

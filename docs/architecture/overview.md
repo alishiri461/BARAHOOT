@@ -67,7 +67,8 @@ main.tscn
 3. SaveManager writes a bounded JSON envelope to a temporary file.
 4. A previously valid primary save is copied to backup before replacement.
 5. On read, primary is validated; backup is tried only if primary is invalid.
-6. Player state is validated before mutation; the HUD refreshes after a successful restore.
+6. A read-only preflight validates the full payload against active resource keys, building bounds, world-clock/progression contracts and the complete stable enemy-ID set.
+7. Only after preflight succeeds are player and world snapshots applied; the HUD refreshes after the restore sequence completes.
 
 ## State and identity
 
@@ -99,6 +100,6 @@ The target is a mid-range Android device using GL Compatibility. This is a targe
 The current code also has these explicit limitations:
 - PlayerController is a gameplay facade but still combines movement, camera, interaction, crafting, consumables, equipment and building commands. Extract these responsibilities after a stable runtime QA baseline.
 - BuildingService currently combines placement policy, physics overlap queries, inventory kit consumption and campfire node construction. Split definitions, validation, inventory transaction and scene factory before adding walls/storage.
-- Enemy persistence currently assumes exactly one authored enemy with ID enemy_01. Replace this with a stable-ID collection contract before scaling enemy spawning.
-- Session restore is schema-validated and now preflights saved resource IDs against the active world registry, but it is not a general prepare/commit rollback transaction.
+- Enemy persistence now accepts a bounded collection of unique stable IDs and the implemented hostile_basic archetype. Runtime preflight matches the saved set to the authored world before applying entity state; additional archetypes and dynamic spawn/despawn remain open.
+- Session restore now preflights resources, buildings, clock, progression and enemy identities before mutation. Commit is still sequential, so future modules with fallible restore operations need prepared candidates or rollback.
 - Domain tests do not yet cover filesystem failure recovery, full scene interactions, physics placement or Android lifecycle.

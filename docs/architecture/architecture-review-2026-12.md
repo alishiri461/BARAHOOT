@@ -2,7 +2,7 @@
 
 ## Scope and evidence
 
-Source-level review of the current feature/playable-survival-mvp branch at commit 4300df45b580f5adb332e34311afc6abfa400fa3. Reviewed GameBootstrap, PlayerController, inventory/crafting/progression, world builder/registry, BuildingService, enemy controller, save contract/manager, HUD, domain tests and GitHub Actions.
+Source-level review of feature/playable-survival-mvp, refreshed at commit f9508b2d69a14509078d0acd1891606081594fb7. Reviewed GameBootstrap, PlayerController, inventory/crafting/progression, world builder/registry, BuildingService, enemy controller, save contract/manager, HUD, domain tests and GitHub Actions.
 
 This is not Windows GUI, Android device, performance or production qualification.
 
@@ -17,8 +17,8 @@ Keep the Modular Monolith. The game is single-player/offline, runs as one Godot 
 | P0 | Saved resource IDs were not checked against the active world before player restore | Stale or incompatible saves could partially mutate the session and silently ignore unknown/missing resources | Fixed in this branch with exact registry preflight before player restore |
 | P1 | PlayerController combines movement, camera, interaction, crafting, consumables, equipment and building commands | High change surface and weak isolation of input/gameplay behavior | Open; extract after runtime QA baseline |
 | P1 | BuildingService combines placement policy, physics overlap queries, inventory consumption and campfire node construction | Adding walls/storage will multiply scene and conditional coupling | Open; split definition, validation, transaction and scene factory |
-| P1 | Enemy persistence assumes one hard-coded ID (enemy_01) | Blocks multiple enemy instances and scalable archetypes | Open; stable-ID collection contract required |
-| P1 | Save/load is not a general prepare/commit transaction | Future runtime-only restore failures can leave partial state | Partially mitigated by world registry preflight; prepare/commit remains |
+| P1 | Enemy persistence assumed one hard-coded ID (enemy_01) | Blocks multiple enemy instances and scalable archetypes | Partially addressed: bounded unique IDs + hostile_basic archetype; runtime currently authors one enemy |
+| P1 | Save/load is not a general prepare/commit transaction | Future runtime-only restore failures can leave partial state | Improved: read-only preflight covers resources/buildings/clock/progression/enemy IDs before mutation; commit is sequential |
 | P1 | Domain tests do not cover filesystem recovery, scene interaction, physics placement or lifecycle | Unit-level pass cannot establish gameplay correctness | Open |
 | P2 | Navigation uses a flat polygon without prop/building obstacle carving | Enemy may follow paths through obstacles or fall back to direct pursuit | Open |
 | P2 | Campfire is the only building; no placement preview, walls, storage or refund | Base-building loop incomplete | Open |
@@ -29,7 +29,10 @@ Keep the Modular Monolith. The game is single-player/offline, runs as one Godot 
 ## Changes in this review
 
 - Added exact resource-key validation against the active world registry.
-- Added load preflight before changing player/session state.
+- Added full read-only load preflight for world-dependent resources, buildings, clock, progression and enemy IDs before changing player/session state.
+- Generalized enemy save validation from a single fixed ID to a bounded set of unique IDs and archetype IDs.
+- Added read-only validators for inventory, progression, building and world-clock snapshots to avoid mutating or constructing temporary service instances during validation.
+- Enabled verbose diagnostics for the domain-test process to identify remaining ObjectDB/resource leaks.
 - Added tests for missing, unknown and out-of-range resource entries.
 - Released the SurvivalComponent test fixture explicitly.
 - Reconciled architecture overview and module contracts with current implementation.
@@ -47,7 +50,7 @@ Keep the Modular Monolith. The game is single-player/offline, runs as one Godot 
 - Split PlayerController into movement, interaction and player inventory/command responsibilities without changing behavior.
 - Split BuildingService into definitions, placement validation, inventory transaction and scene factory.
 - Add archetype catalog/version migration and runtime spawn/despawn persistence for enemies.
-- Add prepare/commit restore protocol.
+- Add rollback or prepared candidate commits if future restore operations can fail after preflight.
 
 ### P1: gameplay
 - Prop-aware NavigationMesh and obstacle avoidance.

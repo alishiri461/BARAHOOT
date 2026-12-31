@@ -31,6 +31,8 @@
 - Pause UI runs in always-process mode; gameplay simulation remains pausable.
 - Save data is untrusted input. Validate schema, types, ranges, item IDs, resource counts, building transforms, progression and enemy state before applying it.
 - When a save includes resource depletion, its resource-key set must match the active world registry exactly; unknown, missing or duplicate runtime identities are rejected before player state is changed.
+- Session restore preflights building, world-clock, progression and enemy snapshots against active runtime entities before applying any player or world state.
+- Enemy save snapshots are a bounded collection (maximum 64) of unique stable IDs; each record carries an archetype ID. The current runtime implements only hostile_basic.
 - UI state is derived from domain state and refreshed through signals/snapshots.
 
 ## Cross-module communication
@@ -39,7 +41,7 @@ Use direct typed references for local composition and signals for state notifica
 
 ## Persistence contract
 
-Save schema v1 stores player position, yaw, camera pitch, inventory, survival stats, resource depletion and optional campfire transforms, optional world_time/progression and optional enemy position/health snapshots. Older schema-v1 saves without the buildings field remain compatible. Unknown item IDs, invalid numeric values, malformed vectors, out-of-range resource counts, invalid progression/enemy state, unsupported building types and out-of-bounds building positions are rejected. The save manager retains a backup of a previously validated primary save. The file replacement sequence is recoverable but is not guaranteed to be atomic on every filesystem.
+Save schema v1 stores player position, yaw, camera pitch, inventory, survival stats, resource depletion and optional campfire transforms, optional world_time/progression and an optional bounded collection of enemy position/health snapshots with unique IDs and archetype IDs. Older schema-v1 saves without the buildings field remain compatible. Unknown item IDs, invalid numeric values, malformed vectors, out-of-range resource counts, invalid progression/enemy state, unsupported building types and out-of-bounds building positions are rejected. The save manager retains a backup of a previously validated primary save. The file replacement sequence is recoverable but is not guaranteed to be atomic on every filesystem.
 
 
 ## Architecture review — 2026-12-31
@@ -49,8 +51,8 @@ Keep the Modular Monolith. The product is single-player/offline and has no indep
 Current high-priority architecture debt:
 1. PlayerController combines movement, camera, interaction, crafting, consumption, equipment and building commands. Extract PlayerMotor, InteractionController and PlayerInventoryCommands after runtime QA baseline.
 2. BuildingService combines placement policy, physics overlap checks, inventory consumption and campfire node construction. Before adding more building types, introduce BuildingDefinition resources, a placement validator, an inventory transaction boundary and a scene factory.
-3. Enemy save contract is hard-coded to one enemy ID. Generalize to unique stable IDs and archetype versions before adding enemy spawning.
-4. Save restore is not a general two-phase transaction. Current payload validation plus world-resource preflight prevents the known stale-resource partial-restore path; add prepare/commit restore before introducing more persistent modules.
+3. Enemy save contract now accepts unique stable IDs and archetype IDs; runtime spawning, multiple authored instances, archetype catalog/version migration remain open.
+4. Save restore now performs a complete read-only preflight across resources, buildings, clock, progression and enemy identities before mutation. Commit remains sequential; add prepared candidates/rollback for any future fallible commit operation.
 5. Domain tests do not cover SaveManager filesystem recovery, scene interactions, physics placement or lifecycle.
 6. Prop-aware navigation, placement preview, building refunds, final art/animation, Android lifecycle/performance and release validation remain open.
 

@@ -54,7 +54,7 @@ static func validate_payload(payload: Variant) -> bool:
 			var count: Variant = payload["resources"][resource_key]
 			if not resource_key is String or String(resource_key).is_empty():
 				return false
-			if not count is int or int(count) < 0 or int(count) > 20:
+			if not NumericValidation.is_integer_value(count) or int(count) < 0 or int(count) > 20:
 				return false
 	if payload.has("buildings"):
 		if not payload["buildings"] is Array or payload["buildings"].size() > MAX_BUILDINGS:
@@ -123,7 +123,7 @@ static func validate_resource_snapshot(resources: Variant, expected_keys: Array[
 		if resource_key.is_empty() or expected.has(resource_key) or not resources.has(resource_key):
 			return false
 		var count: Variant = resources[resource_key]
-		if not count is int or int(count) < 0 or int(count) > 20:
+		if not NumericValidation.is_integer_value(count) or int(count) < 0 or int(count) > 20:
 			return false
 		expected[resource_key] = true
 	for resource_key in resources:

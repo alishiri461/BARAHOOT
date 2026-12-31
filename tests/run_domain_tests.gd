@@ -38,6 +38,8 @@ func _test_inventory_validation() -> void:
 	_expect(not inventory.restore({"unknown_item": 1}), "restore rejects unknown item IDs")
 	_expect(InventoryService.validate_snapshot({"wood": 10}), "inventory snapshot validator accepts a valid snapshot")
 	_expect(not InventoryService.validate_snapshot({"wood": 1000}), "inventory snapshot validator rejects invalid stack bounds")
+	_expect(InventoryService.validate_snapshot({"wood": 10.0}), "inventory validator accepts JSON-decoded integral floats")
+	_expect(not InventoryService.validate_snapshot({"wood": 10.5}), "inventory validator rejects fractional JSON values")
 	_expect(inventory.add_item("dried_dates", 2), "inventory accepts dried dates consumables")
 	_expect(inventory.add_item("water_flask", 2), "inventory accepts water flask consumables")
 
@@ -104,6 +106,8 @@ func _test_quest_progression() -> void:
 	_expect(not restored.restore_snapshot(inconsistent), "progression rejects skipped objectives without completion evidence")
 	_expect(QuestService.validate_snapshot(quests.get_snapshot()), "progression validator accepts a completed snapshot")
 	_expect(not QuestService.validate_snapshot(inconsistent), "progression validator rejects inconsistent snapshots")
+	var json_progression := {"current_index": 0.0, "counts": {"wood": 0.0, "stone": 0.0}, "completed": {}}
+	_expect(QuestService.validate_snapshot(json_progression), "progression validator accepts JSON-decoded integral floats")
 
 func _test_world_clock() -> void:
 	var clock := WorldClock.new()
@@ -133,6 +137,7 @@ func _test_save_contract() -> void:
 	invalid_player["position"][0] = INF
 	_expect(not SaveContract.validate_payload({"player": invalid_player}), "save contract rejects non-finite transforms")
 	_expect(not SaveContract.validate_payload({"player": valid_player, "resources": {"resource_01": -1}}), "save contract rejects invalid resource depletion")
+	_expect(SaveContract.validate_payload({"player": valid_player, "resources": {"resource_01": 3.0}}), "save contract accepts JSON-decoded integral resource counts")
 	_expect(not SaveContract.validate_payload({"player": valid_player, "buildings": [{"type": "unknown", "position": [0.0, 0.5, 0.0]}]}), "save contract rejects unknown building types")
 	_expect(not SaveContract.validate_payload({"player": valid_player, "buildings": [{"type": "campfire", "position": [50.0, 0.5, 0.0]}]}), "save contract rejects out-of-bounds building positions")
 	_expect(not SaveContract.validate_payload({"player": valid_player, "enemies": [{"id": "enemy_01", "position": [0.0, 1.0, 0.0], "health": 101.0}]}), "save contract rejects enemy health above maximum")

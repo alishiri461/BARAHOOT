@@ -66,7 +66,7 @@ func get_snapshot() -> Dictionary:
 	return {"current_index": _current_index, "counts": _counts.duplicate(true), "completed": _completed.duplicate(true)}
 
 static func validate_snapshot(snapshot: Variant) -> bool:
-	if not snapshot is Dictionary or not snapshot.has("current_index") or not snapshot["current_index"] is int:
+	if not snapshot is Dictionary or not snapshot.has("current_index") or not NumericValidation.is_integer_value(snapshot["current_index"]):
 		return false
 	var index := int(snapshot["current_index"])
 	if index < 0 or index > OBJECTIVES.size():
@@ -80,7 +80,7 @@ static func validate_snapshot(snapshot: Variant) -> bool:
 			return false
 	for key in ["wood", "stone"]:
 		var value: Variant = counts.get(key, 0)
-		if not value is int or int(value) < 0 or int(value) > 9999:
+		if not NumericValidation.is_integer_value(value) or int(value) < 0 or int(value) > 9999:
 			return false
 	for key in completed:
 		if not key is String or not ["craft_axe", "defeat_enemy", "build_campfire"].has(String(key)) or not completed[key] is bool:

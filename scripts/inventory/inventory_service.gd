@@ -42,7 +42,7 @@ func apply_transaction(consumed: Dictionary, produced: Dictionary) -> bool:
 			return false
 		var item_id := String(item_id_variant)
 		var amount_variant: Variant = consumed[item_id_variant]
-		if not amount_variant is int or int(amount_variant) <= 0 or not ItemCatalog.contains(item_id):
+		if not NumericValidation.is_integer_value(amount_variant) or int(amount_variant) <= 0 or not ItemCatalog.contains(item_id):
 			return false
 		var current := int(candidate.get(item_id, 0))
 		if current < int(amount_variant):
@@ -93,6 +93,9 @@ static func validate_snapshot(snapshot: Variant) -> bool:
 func restore(snapshot: Dictionary) -> bool:
 	if not validate_snapshot(snapshot):
 		return false
-	_stacks = snapshot.duplicate(true)
+	var candidate: Dictionary = {}
+	for item_id in snapshot:
+		candidate[String(item_id)] = int(snapshot[item_id])
+	_stacks = candidate
 	changed.emit(get_snapshot())
 	return true

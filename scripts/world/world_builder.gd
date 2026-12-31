@@ -11,6 +11,7 @@ const RESOURCE_DEFINITIONS := [
 @export var resource_outer_radius := 24.0
 
 var registry: WorldRegistry
+var _built := false
 
 func _ready() -> void:
 	registry = WorldRegistry.new()
@@ -18,6 +19,13 @@ func _ready() -> void:
 	add_child(registry)
 
 func build() -> void:
+	if _built:
+		push_warning("WorldBuilder.build() called more than once; ignoring duplicate build.")
+		return
+	if registry == null:
+		push_error("WorldBuilder must be inside the scene tree before build().")
+		return
+	_built = true
 	var rng := RandomNumberGenerator.new()
 	rng.seed = world_seed
 	var index := 0
@@ -66,7 +74,8 @@ func _create_resource(world_position: Vector3, item_id: String, kind: int, resou
 	visual.material_override = material
 	node.add_child(visual)
 	add_child(node)
-	registry.register_entity(StringName(resource_key), node)
+	if not registry.register_entity(StringName(resource_key), node):
+		push_error("WorldBuilder generated duplicate resource key: " + resource_key)
 
 func _create_enemy(world_position: Vector3) -> void:
 	var enemy := EnemyController.new()

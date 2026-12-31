@@ -36,6 +36,10 @@ func _test_inventory_transaction_rollback() -> void:
 	var before := inventory.get_snapshot()
 	_expect(not inventory.apply_transaction({"wood": 4}, {"bandage": 1}), "transaction rejects insufficient ingredients")
 	_expect(inventory.get_snapshot() == before, "failed transaction leaves inventory unchanged")
+	inventory.add_item("stone_axe", 1)
+	var full_stack_snapshot := inventory.get_snapshot()
+	_expect(not inventory.apply_transaction({}, {"stone_axe": 1}), "transaction rejects output stack overflow")
+	_expect(inventory.get_snapshot() == full_stack_snapshot, "output overflow leaves inventory unchanged")
 
 func _test_crafting() -> void:
 	var inventory := InventoryService.new()

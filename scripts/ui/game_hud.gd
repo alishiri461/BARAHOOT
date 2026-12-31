@@ -16,6 +16,7 @@ func bind_player(player: PlayerController) -> void:
 	_player.inventory.changed.connect(_on_inventory_changed)
 	_player.survival.stat_changed.connect(_on_survival_changed)
 	_player.crafting.crafted.connect(_on_crafted)
+	_player.player_died.connect(_on_player_died)
 	_on_inventory_changed(_player.inventory.get_snapshot())
 	_refresh_status()
 
@@ -106,6 +107,9 @@ func _on_survival_changed(_stat_id: StringName, _value: float) -> void:
 
 func _on_crafted(_recipe_id: StringName, output_item_id: StringName, amount: int) -> void:
 	show_message("CRAFTED %s × %d" % [String(output_item_id).to_upper(), amount])
+
+func _on_player_died() -> void:
+	show_message("YOU DIED — restart the game to try again.")
 
 func _refresh_status() -> void:
 	if not is_instance_valid(_player) or _status_label == null:

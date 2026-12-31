@@ -173,10 +173,6 @@ func _test_save_manager_filesystem() -> void:
 	second_payload["player"]["survival"]["health"] = 60.0
 	_expect(bool(save_manager.call("save_game", first_payload)), "save manager writes a valid primary save")
 	_expect(bool(save_manager.call("save_game", second_payload)), "save manager replaces primary while preserving last known-good backup")
-	var primary_path := String(save_manager.get("storage_directory")).path_join("slot_01.json")
-	var parsed_save: Variant = JSON.parse_string(FileAccess.get_file_as_string(primary_path))
-	print("SAVE TEST numeric types: ", typeof(parsed_save["schema_version"]), " / ", typeof(parsed_save["saved_at_unix"]), " / ", typeof(parsed_save["payload"]["player"]["inventory"]["wood"]))
-	print("SAVE TEST read result: ", save_manager.call("_read_file", primary_path))
 	var latest: Dictionary = save_manager.call("load_game")
 	_expect(latest.get("ok", false) and not latest.get("recovered", true) and is_equal_approx(float(latest["payload"]["player"]["survival"]["health"]), 60.0), "save manager loads a valid primary save")
 	var test_directory := String(save_manager.get("storage_directory"))

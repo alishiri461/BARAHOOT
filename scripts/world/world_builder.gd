@@ -1,0 +1,91 @@
+class_name WorldBuilder
+extends Node3D
+
+const RESOURCE_DEFINITIONS := [
+	{"id": "wood", "kind": 0, "count": 7},
+	{"id": "stone", "kind": 1, "count": 6},
+	{"id": "fiber", "kind": 2, "count": 5}
+]
+@export var world_seed := 74129
+@export var resource_inner_radius := 10.0
+@export var resource_outer_radius := 24.0
+
+var registry: WorldRegistry
+
+func _ready() -> void:
+	registry = WorldRegistry.new()
+	registry.name = "WorldRegistry"
+	add_child(registry)
+
+func build() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = world_seed
+	var index := 0
+	for definition in RESOURCE_DEFINITIONS:
+		for _i in range(int(definition["count"])):
+			var angle := rng.randf_range(0.0, TAU)
+			var radius := rng.randf_range(resource_inner_radius, resource_outer_radius)
+			var world_position := Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+			_create_resource(world_position, String(definition["id"]), int(definition["kind"]), "resource_%02d" % index)
+			index += 1
+	_create_enemy(Vector3(7.0, 1.0, -5.0))
+
+func _create_resource(world_position: Vector3, item_id: String, kind: int, resource_key: String) -> void:
+	var node := ResourceNode.new()
+	node.resource_id = item_id
+	node.resource_key = resource_key
+	node.position = world_position
+	node.add_to_group("interactables")
+	node.add_to_group("save_resources")
+	var collision := CollisionShape3D.new()
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.65
+	shape.height = 1.6
+	collision.shape = shape
+	collision.position.y = 0.8
+	node.add_child(collision)
+	var visual := MeshInstance3D.new()
+	if kind == 0:
+		var trunk_mesh := CylinderMesh.new()
+		trunk_mesh.height = 2.1
+		trunk_mesh.top_radius = 0.18
+		trunk_mesh.bottom_radius = 0.28
+		visual.mesh = trunk_mesh
+	elif kind == 1:
+		visual.mesh = SphereMesh.new()
+	else:
+		var bush_mesh := CylinderMesh.new()
+		bush_mesh.height = 1.1
+		bush_mesh.top_radius = 0.45
+		bush_mesh.bottom_radius = 0.55
+		visual.mesh = bush_mesh
+	visual.position.y = 0.8
+	var material := StandardMaterial3D.new()
+	material.albedo_color = [Color(0.32, 0.20, 0.11), Color(0.42, 0.43, 0.45), Color(0.25, 0.38, 0.18)][kind]
+	material.roughness = 0.95
+	visual.material_override = material
+	node.add_child(visual)
+	add_child(node)
+	registry.register_entity(StringName(resource_key), node)
+
+func _create_enemy(world_position: Vector3) -> void:
+	var enemy := EnemyController.new()
+	enemy.position = world_position
+	var collision := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.42
+	capsule.height = 1.8
+	collision.shape = capsule
+	collision.position.y = 0.9
+	enemy.add_child(collision)
+	var visual := MeshInstance3D.new()
+	var mesh := CapsuleMesh.new()
+	mesh.radius = 0.42
+	mesh.height = 1.8
+	visual.mesh = mesh
+	visual.position.y = 0.9
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.38, 0.12, 0.10)
+	visual.material_override = material
+	enemy.add_child(visual)
+	add_child(enemy)

@@ -1,22 +1,91 @@
-# Architecture overview
+# BARAHOOT Architecture
 
-## Decision
-BARAHOOT starts as a modular monolith: one offline single-player Godot project with explicit gameplay boundaries.
+## Architectural style
+
+BARAHOOT is an offline, single-player Godot application implemented as a modular monolith. The architecture is organized around explicit domain boundaries and a composition root. It is not split into network services: there is no remote backend, multiplayer authority or independent deployment requirement.
+
+## Runtime layers
+
+| Layer | Responsibilities | Current implementation |
+|---|---|---|
+| Composition / Application | Build the session, wire dependencies, coordinate save/load | scripts/core/game_bootstrap.gd |
+| Domain | Item identity, inventory invariants, crafting rules, survival rules, enemy behavior and resource-node rules | scripts/items, scripts/inventory, scripts/crafting, scripts/survival, scripts/ai, scripts/world/resource_node.gd |
+| Presentation | HUD rendering and player commands; no authoritative gameplay rules | scripts/ui/game_hud.gd |
+| World composition | Spawn world entities and register stable runtime identities | scripts/world/world_builder.gd, world_registry.gd |
+| Infrastructure | Save file serialization, validation, backup and recovery | scripts/save |
+| Scene composition | Authored node hierarchy and visual/collision resources | scenes |
+
+## Dependency direction
+
+- Presentation may call application-facing player/crafting commands and observe domain signals.
+- Domain services do not reference HUD nodes, scene paths or file APIs.
+- World composition creates domain entities; domain entities do not instantiate the HUD.
+- Save infrastructure serializes validated snapshots and does not decide gameplay outcomes.
+- The composition root is the only module that wires the world, player, HUD and save lifecycle.
+- Stable item and resource identifiers are data contracts; changing them requires a save migration.
 
 ## Runtime composition
-Bootstrap / Session -> World -> Player and Gameplay Domains (Combat, Survival, Inventory, Crafting, Building, AI) -> Infrastructure (Save, Audio, Configuration).
 
-## Dependency rules
-1. UI observes state and issues commands; it does not own domain rules.
-2. Player movement does not mutate inventory.
-3. Crafting validates all requirements before inventory mutation.
-4. World systems do not depend on UI nodes.
-5. Combat uses damage contracts, not concrete actor scene types.
-6. Persistence serializes validated state and does not execute gameplay rules.
-7. Signals notify cross-module changes; they do not replace command APIs.
+```text
+main.tscn
+  └─ GameBootstrap (composition root)
+      ├─ WorldBuilder
+      │   ├─ ResourceNode*
+      │   ├─ EnemyController*
+      │   └─ WorldRegistry
+      ├─ PlayerController
+      │   ├─ SurvivalComponent
+      │   ├─ InventoryService
+      │   └─ CraftingService -> InventoryService
+      └─ GameHUD -> observes PlayerController services
+      SaveManager (autoload / infrastructure)
+```
 
-## Identity and validation
-Use stable StringName IDs (for example resource_wood). Validate authored definitions at load time. Domain operations return explicit success/failure.
+## Key data flows
 
-## Performance
-Initial target is 30 FPS on an agreed mid-range Android device; 60 FPS is a stretch target. These are unmeasured targets. Profile physical hardware before setting final budgets. Consider LOD, MultiMesh, simple collision, bounded AI updates and texture budgets.
+### Gather
+1. PlayerController raycasts from the active camera.
+2. It accepts only nodes in the interactables group.
+3. It preflights inventory capacity for the resource yield.
+4. ResourceNode decrements its remaining yield and returns a result.
+5. InventoryService validates and commits the addition, then emits changed.
+6. GameHUD refreshes from the inventory snapshot.
+
+### Craft
+1. CraftingService resolves a known recipe.
+2. It validates ingredients and output capacity against the post-consumption candidate state.
+3. InventoryService applies all removals and output insertion to a copied candidate.
+4. A single commit replaces live state and emits one change signal.
+5. CraftingService emits crafted; HUD reports the result.
+
+### Save / load
+1. Composition root requests a snapshot from the player and resource nodes.
+2. SaveContract validates finite transforms, known item IDs, bounded stacks/stats and resource counts.
+3. SaveManager writes a bounded JSON envelope to a temporary file.
+4. A previously valid primary save is copied to backup before replacement.
+5. On read, primary is validated; backup is tried only if primary is invalid.
+6. Player state is validated before mutation; the HUD refreshes after a successful restore.
+
+## State and identity
+
+- Item IDs are stable lowercase strings defined in ItemCatalog.
+- Resource node keys are stable per world layout and are persisted as a depletion map.
+- Inventory capacity is 24 distinct item stacks. Each item has an item-specific maximum stack.
+- Save schema version is explicit. Any incompatible field or ID change must introduce a migration before changing the schema version.
+
+## Error handling
+
+Domain operations return bool or structured results for expected rejection. Invalid authored configuration and invariant violations emit errors. UI displays user-actionable failures without swallowing runtime errors. Persistence errors are logged and do not report success.
+
+## Performance and platform constraints
+
+The target is a mid-range Android device using GL Compatibility. This is a target, not a measured result. Keep world entities bounded, avoid per-frame allocations where practical, profile sustained frame time and memory on physical hardware, and add touch controls before Android usability qualification.
+
+## Known non-goals / remaining work
+
+- No multiplayer or server authority.
+- No final character animation, equipment presentation or building placement.
+- No navigation mesh/pathfinding yet; current enemy uses direct pursuit and can be blocked by geometry.
+- No Android touch movement/action overlay yet.
+- No audio, localization pipeline or final asset streaming strategy.
+- No runtime qualification is implied by code review or repository changes.

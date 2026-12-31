@@ -1,23 +1,23 @@
 extends Node
-## Versioned JSON persistence with a temporary file and one recoverable backup.
-const SCHEMA_VERSION := 1
+## Persistence adapter. Validates the complete envelope and retains a last-known-good backup.
 const SAVE_DIR := "user://saves"
 const SAVE_PATH := SAVE_DIR + "/slot_01.json"
 const TEMP_PATH := SAVE_DIR + "/slot_01.tmp"
 const BACKUP_PATH := SAVE_DIR + "/slot_01.bak"
 
 func save_game(payload: Dictionary) -> bool:
-	var validation := _validate_payload(payload)
-	if not validation:
-		push_warning("Save rejected: invalid payload.")
+	if not SaveContract.validate_payload(payload):
+		push_warning("Save rejected: payload failed schema validation.")
 		return false
-	var envelope := {"schema_version": SCHEMA_VERSION, "payload": payload}
+	var envelope := {"schema_version": SaveContract.CURRENT_SCHEMA_VERSION, "saved_at_unix": int(Time.get_unix_time_from_system()), "payload": payload}
 	var encoded := JSON.stringify(envelope, "\t")
-	if encoded.is_empty():
-		push_error("Could not encode save data.")
+	if encoded.is_empty() or encoded.to_utf8_buffer().size() > SaveContract.MAX_SAVE_BYTES:
+		push_error("Save serialization failed or exceeded the size limit.")
 		return false
 	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SAVE_DIR)) != OK:
 		push_error("Could not create save directory.")
+		return false
+	if not _remove_if_exists(TEMP_PATH):
 		return false
 	var file := FileAccess.open(TEMP_PATH, FileAccess.WRITE)
 	if file == null:
@@ -29,18 +29,26 @@ func save_game(payload: Dictionary) -> bool:
 	file.close()
 	if write_error != OK:
 		_remove_if_exists(TEMP_PATH)
-		push_error("Save write failed: " + str(write_error))
+		push_error("Temporary save write failed: " + str(write_error))
 		return false
 	if FileAccess.file_exists(SAVE_PATH):
-		_remove_if_exists(BACKUP_PATH)
-		var backup_error := DirAccess.copy_absolute(ProjectSettings.globalize_path(SAVE_PATH), ProjectSettings.globalize_path(BACKUP_PATH))
-		if backup_error != OK:
+		var previous_primary := _read_file(SAVE_PATH)
+		if previous_primary.get("ok", false):
+			if not _remove_if_exists(BACKUP_PATH):
+				_remove_if_exists(TEMP_PATH)
+				return false
+			var backup_error := DirAccess.copy_absolute(ProjectSettings.globalize_path(SAVE_PATH), ProjectSettings.globalize_path(BACKUP_PATH))
+			if backup_error != OK:
+				_remove_if_exists(TEMP_PATH)
+				push_error("Could not preserve previous valid save.")
+				return false
+		if not _remove_if_exists(SAVE_PATH):
 			_remove_if_exists(TEMP_PATH)
-			push_error("Could not preserve previous save as backup.")
 			return false
-		_remove_if_exists(SAVE_PATH)
 	var rename_error := DirAccess.rename_absolute(ProjectSettings.globalize_path(TEMP_PATH), ProjectSettings.globalize_path(SAVE_PATH))
 	if rename_error != OK:
+		if FileAccess.file_exists(BACKUP_PATH) and not FileAccess.file_exists(SAVE_PATH):
+			DirAccess.copy_absolute(ProjectSettings.globalize_path(BACKUP_PATH), ProjectSettings.globalize_path(SAVE_PATH))
 		push_error("Could not finalize save file: " + str(rename_error))
 		return false
 	return true
@@ -51,7 +59,7 @@ func load_game() -> Dictionary:
 		return {"ok": true, "payload": primary["payload"], "recovered": false}
 	var backup := _read_file(BACKUP_PATH)
 	if backup.get("ok", false):
-		push_warning("Primary save invalid; recovered from backup.")
+		push_warning("Primary save invalid; loaded the last known-good backup.")
 		return {"ok": true, "payload": backup["payload"], "recovered": true}
 	return {"ok": false, "error": "No valid save slot found."}
 
@@ -60,47 +68,34 @@ func has_save() -> bool:
 
 func _read_file(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
-		return {"ok": false}
+		return {"ok": false, "error": "missing"}
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
-		return {"ok": false}
+		return {"ok": false, "error": "unreadable"}
+	if file.get_length() <= 0 or file.get_length() > SaveContract.MAX_SAVE_BYTES:
+		file.close()
+		return {"ok": false, "error": "invalid_size"}
 	var raw := file.get_as_text()
 	file.close()
 	var parser := JSON.new()
 	if parser.parse(raw) != OK or not parser.data is Dictionary:
-		return {"ok": false}
+		return {"ok": false, "error": "invalid_json"}
 	var envelope: Dictionary = parser.data
-	var version := int(envelope.get("schema_version", -1))
-	if version != SCHEMA_VERSION:
-		return {"ok": false}
+	var version_variant: Variant = envelope.get("schema_version", -1)
+	if not version_variant is int or not SaveContract.is_supported_version(int(version_variant)):
+		return {"ok": false, "error": "unsupported_schema"}
+	if envelope.has("saved_at_unix") and not envelope["saved_at_unix"] is int:
+		return {"ok": false, "error": "invalid_timestamp"}
 	var payload: Variant = envelope.get("payload")
-	if not payload is Dictionary or not _validate_payload(payload):
-		return {"ok": false}
+	if not SaveContract.validate_payload(payload):
+		return {"ok": false, "error": "invalid_payload"}
 	return {"ok": true, "payload": payload}
 
-func _validate_payload(payload: Dictionary) -> bool:
-	if not payload.has("player") or not payload["player"] is Dictionary:
-		return false
-	var player: Dictionary = payload["player"]
-	if not player.has("position") or not player["position"] is Array or player["position"].size() != 3:
-		return false
-	for component in player["position"]:
-		if not (component is int or component is float) or is_nan(float(component)) or is_inf(float(component)):
-			return false
-	if not player.has("inventory") or not player["inventory"] is Dictionary:
-		return false
-	if not player.has("survival") or not player["survival"] is Dictionary:
-		return false
-	var stats: Dictionary = player["survival"]
-	for key in ["health", "hunger", "thirst"]:
-		if not stats.has(key) or not (stats[key] is int or stats[key] is float):
-			return false
-		if is_nan(float(stats[key])) or is_inf(float(stats[key])) or float(stats[key]) < 0.0 or float(stats[key]) > 100.0:
-			return false
-	if payload.has("resources") and not payload["resources"] is Dictionary:
+func _remove_if_exists(path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		return true
+	var error := DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	if error != OK:
+		push_error("Could not remove save file %s: %s" % [path, error])
 		return false
 	return true
-
-func _remove_if_exists(path: String) -> void:
-	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

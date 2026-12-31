@@ -6,9 +6,22 @@ Third-person offline survival for Android, built with Godot 4.7.2 and GDScript.
 
 ## Current status
 
-**First playable-slice implementation — not runtime-qualified.** The branch contains third-person movement and camera, resource gathering, bounded inventory, hunger/thirst/health simulation, one hostile enemy, melee interaction, recipe service and first-pass save/load. It uses primitive geometry as an engineering test environment.
+**First playable-slice implementation — not runtime-qualified.** The project contains a modular-monolith foundation, third-person keyboard/mouse movement, resource gathering, bounded inventory, survival simulation, a basic enemy, melee interaction, crafting, HUD and first-pass save/load. Primitive geometry is currently used as an engineering test environment.
 
-This is not yet a complete commercial game. Full UI/UX, touch controls, character animation, final environment art, base building, audio, balancing and Android release validation remain open.
+This is not yet a complete commercial game. Final art, animation, equipment visuals, building placement, audio, localization, Android touch movement controls and release validation remain open.
+
+## Architecture
+
+- scripts/core: composition root and session orchestration.
+- scripts/items: canonical item identifiers and stack limits.
+- scripts/inventory, scripts/crafting, scripts/survival, scripts/combat, scripts/ai: gameplay/domain modules.
+- scripts/world: world composition, resource nodes and entity registry.
+- scripts/ui: HUD projection and player commands.
+- scripts/save: schema contract and persistence adapter.
+- scenes: authored Godot scene composition.
+- tests: dependency-free domain regression runner.
+
+See docs/architecture/overview.md, docs/architecture/module-contracts.md and ADRs for dependency rules and decisions.
 
 ## Desktop controls
 
@@ -23,34 +36,36 @@ This is not yet a complete commercial game. Full UI/UX, touch controls, characte
 | Craft Stone Axe | 1 |
 | Craft Campfire Kit | 2 |
 | Craft Bandage | 3 |
-| Save | F5 |
-| Load | F9 |
+| Use Bandage | 4 |
+| Save / Load | F5 / F9 |
 | Release mouse | Escape |
 
-Android touch controls are not implemented yet.
+The HUD provides crafting, bandage, save and load buttons. Android movement/action touch controls are not implemented yet.
 
 ## Save system
 
-The first save slot is stored under user://saves/slot_01.json. F5 writes player position/rotation, camera pitch, inventory, survival stats and gathered-resource depletion. F9 reloads that state; a valid .bak file is used if the primary file is invalid. Saves use a schema version and validate the payload before applying it.
+The first save slot is stored under user://saves/slot_01.json. It persists player position/yaw/camera pitch, inventory, survival stats and gathered-resource depletion. The JSON envelope has a schema version and timestamp. Payloads are validated before restore. A previously valid primary is copied to a backup before replacement; a valid backup is used when the primary is invalid.
 
-Enemy state, world time, buildings and future quest/progression state are not yet persisted. Runtime interruption and corruption tests are still required.
+The replacement sequence is recoverable but is not guaranteed to be atomic on every filesystem. Enemy state, world time, buildings and quests are not persisted. Corruption, interruption and device lifecycle tests remain required.
 
-## Gameplay slice
+## Domain regression tests
 
-Gather wood, stone and fiber from world nodes. Inventory uses bounded stacks and slot capacity. Hunger and thirst decrease over time; depletion causes health damage. A hostile enemy detects and approaches the player, then attacks at close range. Melee attacks damage enemies when targeted by the camera ray.
+With Godot 4.7.2 installed and the project imported, run:
 
-Crafting service recipes: Stone Axe (3 wood + 2 stone), Campfire Kit (5 wood + 4 stone), Bandage (3 fiber). A crafting screen and item-use UX remain pending.
+```sh
+godot --headless --path . --script res://tests/run_domain_tests.gd
+```
 
-## Open
+This command is documented but has not been executed in the current development environment.
+
+## Open the project
 
 1. Install Godot 4.7.2.
 2. Import the folder containing project.godot.
-3. Run with F5.
+3. Run the main scene.
 4. Exercise movement, gathering, crafting, combat and save/load.
 
 Import success is not runtime qualification. Test on Godot 4.7.2 and a physical Android device, capture evidence, inspect errors and profile performance before marking a phase PASS.
-
-See docs/production/roadmap.md and docs/qa/acceptance-policy.md.
 
 ## License
 

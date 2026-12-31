@@ -1,0 +1,130 @@
+class_name GameHUD
+extends CanvasLayer
+
+signal save_requested
+signal load_requested
+
+var _player: PlayerController
+var _status_label: Label
+var _inventory_label: Label
+var _message_label: Label
+var _recipe_buttons: Dictionary = {}
+var _use_bandage_button: Button
+
+func bind_player(player: PlayerController) -> void:
+	_player = player
+	_player.inventory.changed.connect(_on_inventory_changed)
+	_player.survival.stat_changed.connect(_on_survival_changed)
+	_player.crafting.crafted.connect(_on_crafted)
+	_on_inventory_changed(_player.inventory.get_snapshot())
+	_refresh_status()
+
+func show_message(message: String) -> void:
+	if _message_label != null:
+		_message_label.text = message
+
+func refresh_from_player() -> void:
+	if is_instance_valid(_player):
+		_on_inventory_changed(_player.inventory.get_snapshot())
+		_refresh_status()
+
+func _ready() -> void:
+	_build_layout()
+
+func _build_layout() -> void:
+	var root := MarginContainer.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_theme_constant_override("margin_left", 18)
+	root.add_theme_constant_override("margin_top", 18)
+	root.add_theme_constant_override("margin_right", 18)
+	root.add_theme_constant_override("margin_bottom", 18)
+	add_child(root)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(500.0, 0.0)
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	root.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 7)
+	panel.add_child(column)
+	_status_label = Label.new()
+	_status_label.text = "HEALTH 100   HUNGER 100   THIRST 100"
+	column.add_child(_status_label)
+	_inventory_label = Label.new()
+	_inventory_label.text = "INVENTORY  Empty"
+	_inventory_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_inventory_label)
+	var recipe_title := Label.new()
+	recipe_title.text = "CRAFTING"
+	column.add_child(recipe_title)
+	var recipe_row := HBoxContainer.new()
+	recipe_row.add_theme_constant_override("separation", 6)
+	column.add_child(recipe_row)
+	var labels := {"stone_axe": "Stone Axe\n3 Wood + 2 Stone", "campfire": "Campfire Kit\n5 Wood + 4 Stone", "bandage": "Bandage\n3 Fiber"}
+	for recipe_id in ["stone_axe", "campfire", "bandage"]:
+		var button := Button.new()
+		button.text = String(labels[recipe_id])
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size.y = 52.0
+		button.pressed.connect(_on_craft_pressed.bind(recipe_id))
+		recipe_row.add_child(button)
+		_recipe_buttons[recipe_id] = button
+	_use_bandage_button = Button.new()
+	_use_bandage_button.text = "Use Bandage (+35 HP)"
+	_use_bandage_button.disabled = true
+	_use_bandage_button.pressed.connect(_on_use_bandage_pressed)
+	column.add_child(_use_bandage_button)
+	_message_label = Label.new()
+	_message_label.text = "Gather resources and survive."
+	_message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_message_label)
+	var save_row := HBoxContainer.new()
+	column.add_child(save_row)
+	var save_button := Button.new()
+	save_button.text = "Save"
+	save_button.pressed.connect(func() -> void: save_requested.emit())
+	save_row.add_child(save_button)
+	var load_button := Button.new()
+	load_button.text = "Load"
+	load_button.pressed.connect(func() -> void: load_requested.emit())
+	save_row.add_child(load_button)
+	var help := Label.new()
+	help.text = "WASD Move | Shift Sprint | Space Jump | E Gather | LMB Attack | 1/2/3 Craft | 4 Bandage | F5 Save | F9 Load"
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(help)
+
+func _on_inventory_changed(snapshot: Dictionary) -> void:
+	var entries: Array[String] = []
+	for item_id in snapshot:
+		entries.append("%s: %d" % [String(item_id).to_upper(), int(snapshot[item_id])])
+	_inventory_label.text = "INVENTORY  " + (" | ".join(entries) if not entries.is_empty() else "Empty")
+	_refresh_actions()
+
+func _on_survival_changed(_stat_id: StringName, _value: float) -> void:
+	_refresh_status()
+	_refresh_actions()
+
+func _on_crafted(_recipe_id: StringName, output_item_id: StringName, amount: int) -> void:
+	show_message("CRAFTED %s × %d" % [String(output_item_id).to_upper(), amount])
+
+func _refresh_status() -> void:
+	if not is_instance_valid(_player) or _status_label == null:
+		return
+	var stats := _player.survival
+	_status_label.text = "HEALTH %d   HUNGER %d   THIRST %d" % [roundi(stats.health), roundi(stats.hunger), roundi(stats.thirst)]
+
+func _refresh_actions() -> void:
+	if not is_instance_valid(_player) or _use_bandage_button == null:
+		return
+	for recipe_id in _recipe_buttons:
+		var button: Button = _recipe_buttons[recipe_id]
+		button.disabled = not _player.crafting.can_craft(String(recipe_id))
+	_use_bandage_button.disabled = not _player.inventory.has_item("bandage") or _player.survival.health >= _player.survival.max_health
+
+func _on_craft_pressed(recipe_id: String) -> void:
+	if not is_instance_valid(_player) or not _player.crafting.craft(recipe_id):
+		show_message("CRAFT FAILED — insufficient ingredients or inventory capacity.")
+
+func _on_use_bandage_pressed() -> void:
+	if is_instance_valid(_player) and not _player.use_bandage():
+		show_message("BANDAGE NOT USED — check health and inventory.")

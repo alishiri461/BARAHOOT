@@ -1,14 +1,16 @@
 class_name InventoryService
 extends RefCounted
+
+signal changed(snapshot: Dictionary)
+
 const MAX_SLOTS := 24
-const MAX_STACK := 99
 var _stacks: Dictionary = {}
 
 func can_add_item(item_id: String, amount: int = 1) -> bool:
-	if item_id.is_empty() or amount <= 0:
+	if amount <= 0 or not ItemCatalog.contains(item_id):
 		return false
 	var current := int(_stacks.get(item_id, 0))
-	return current + amount <= MAX_STACK and (current > 0 or _stacks.size() < MAX_SLOTS)
+	return current + amount <= ItemCatalog.max_stack(item_id) and (current > 0 or _stacks.size() < MAX_SLOTS)
 
 func has_item(item_id: String, amount: int = 1) -> bool:
 	return amount > 0 and int(_stacks.get(item_id, 0)) >= amount
@@ -17,6 +19,7 @@ func add_item(item_id: String, amount: int) -> bool:
 	if not can_add_item(item_id, amount):
 		return false
 	_stacks[item_id] = int(_stacks.get(item_id, 0)) + amount
+	changed.emit(get_snapshot())
 	return true
 
 func remove_item(item_id: String, amount: int) -> bool:
@@ -27,6 +30,43 @@ func remove_item(item_id: String, amount: int) -> bool:
 		_stacks.erase(item_id)
 	else:
 		_stacks[item_id] = remaining
+	changed.emit(get_snapshot())
+	return true
+
+## Applies all ingredient removals and outputs to a candidate state, then commits once.
+## The live inventory is unchanged if any precondition or capacity check fails.
+func apply_transaction(consumed: Dictionary, produced: Dictionary) -> bool:
+	var candidate := _stacks.duplicate(true)
+	for item_id_variant in consumed:
+		if not item_id_variant is String:
+			return false
+		var item_id := String(item_id_variant)
+		var amount_variant: Variant = consumed[item_id_variant]
+		if not amount_variant is int or int(amount_variant) <= 0 or not ItemCatalog.contains(item_id):
+			return false
+		var current := int(candidate.get(item_id, 0))
+		if current < int(amount_variant):
+			return false
+		var remaining := current - int(amount_variant)
+		if remaining == 0:
+			candidate.erase(item_id)
+		else:
+			candidate[item_id] = remaining
+	for item_id_variant in produced:
+		if not item_id_variant is String:
+			return false
+		var item_id := String(item_id_variant)
+		var amount_variant: Variant = produced[item_id_variant]
+		if not amount_variant is int or int(amount_variant) <= 0 or not ItemCatalog.contains(item_id):
+			return false
+		var current := int(candidate.get(item_id, 0))
+		if current + int(amount_variant) > ItemCatalog.max_stack(item_id):
+			return false
+		if current == 0 and candidate.size() >= MAX_SLOTS:
+			return false
+		candidate[item_id] = current + int(amount_variant)
+	_stacks = candidate
+	changed.emit(get_snapshot())
 	return true
 
 func get_amount(item_id: String) -> int:
@@ -39,12 +79,17 @@ func restore(snapshot: Dictionary) -> bool:
 	if snapshot.size() > MAX_SLOTS:
 		return false
 	var candidate: Dictionary = {}
-	for key in snapshot:
-		if not key is String or String(key).is_empty():
+	for key_variant in snapshot:
+		if not key_variant is String:
 			return false
-		var amount := int(snapshot[key])
-		if amount < 1 or amount > MAX_STACK:
+		var item_id := String(key_variant)
+		var amount_variant: Variant = snapshot[key_variant]
+		if not ItemCatalog.contains(item_id) or not amount_variant is int:
 			return false
-		candidate[key] = amount
+		var amount := int(amount_variant)
+		if amount < 1 or amount > ItemCatalog.max_stack(item_id):
+			return false
+		candidate[item_id] = amount
 	_stacks = candidate
+	changed.emit(get_snapshot())
 	return true

@@ -1,0 +1,57 @@
+extends SceneTree
+## Lightweight dependency-free domain regression suite.
+var _passed := 0
+var _failed := 0
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	_test_inventory_validation()
+	_test_inventory_transaction_rollback()
+	_test_crafting()
+	_test_save_contract()
+	print("BARAHOOT DOMAIN TESTS: %d passed, %d failed" % [_passed, _failed])
+	quit(1 if _failed > 0 else 0)
+
+func _expect(condition: bool, label: String) -> void:
+	if condition:
+		_passed += 1
+		print("PASS: " + label)
+	else:
+		_failed += 1
+		push_error("FAIL: " + label)
+
+func _test_inventory_validation() -> void:
+	var inventory := InventoryService.new()
+	_expect(inventory.add_item("wood", 99), "inventory accepts maximum valid stack")
+	_expect(not inventory.add_item("wood", 1), "inventory rejects stack overflow")
+	_expect(not inventory.add_item("unknown_item", 1), "inventory rejects unknown item IDs")
+	_expect(not inventory.restore({"wood": 1.5}), "restore rejects fractional stack counts")
+	_expect(not inventory.restore({"unknown_item": 1}), "restore rejects unknown item IDs")
+
+func _test_inventory_transaction_rollback() -> void:
+	var inventory := InventoryService.new()
+	inventory.add_item("wood", 3)
+	var before := inventory.get_snapshot()
+	_expect(not inventory.apply_transaction({"wood": 4}, {"bandage": 1}), "transaction rejects insufficient ingredients")
+	_expect(inventory.get_snapshot() == before, "failed transaction leaves inventory unchanged")
+
+func _test_crafting() -> void:
+	var inventory := InventoryService.new()
+	var crafting := CraftingService.new(inventory)
+	inventory.add_item("wood", 3)
+	inventory.add_item("stone", 2)
+	_expect(crafting.can_craft("stone_axe"), "craft availability validates ingredients and output")
+	_expect(crafting.craft("stone_axe"), "craft commits valid recipe")
+	_expect(inventory.has_item("stone_axe"), "craft output appears in inventory")
+	_expect(inventory.get_amount("wood") == 0 and inventory.get_amount("stone") == 0, "craft consumes exact ingredients")
+	_expect(not crafting.craft("stone_axe"), "craft rejects duplicate without materials")
+
+func _test_save_contract() -> void:
+	var valid_player := {"position": [0.0, 1.0, -2.0], "rotation_y": 0.5, "camera_pitch": -0.2, "inventory": {"wood": 4, "bandage": 1}, "survival": {"health": 75.0, "hunger": 90.0, "thirst": 80.0}}
+	_expect(SaveContract.validate_payload({"player": valid_player, "resources": {"resource_01": 3}}), "save contract accepts valid payload")
+	var invalid_player := valid_player.duplicate(true)
+	invalid_player["position"][0] = INF
+	_expect(not SaveContract.validate_payload({"player": invalid_player}), "save contract rejects non-finite transforms")
+	_expect(not SaveContract.validate_payload({"player": valid_player, "resources": {"resource_01": -1}}), "save contract rejects invalid resource depletion")

@@ -1,15 +1,17 @@
 # Production roadmap
 
-| ID | Phase | Exit evidence |
-|---|---|---|
-| ARCH-01 | Foundation / architecture | Import, contracts and dependencies reviewed |
-| CORE-01 | Player | Movement, camera, animation and touch QA on device |
-| WORLD-01 | Environment | Region, collision, navigation and profiling |
-| COMBAT-01 | Combat | Hit validation, damage, feedback and regression |
-| SURVIVAL-01 | Survival | Stat rules, thresholds and HUD tests |
-| ITEM-01 | Inventory / Crafting | Stack, capacity and transactional tests |
-| BUILD-01 | Base building | Preview, placement, cost and collision QA |
-| SAVE-01 | Persistence | Migration, corruption recovery and round-trip tests |
-| ANDROID-01 | Release | Device matrix, profiling, export and release checklist |
+| ID | Phase | Scope | Exit evidence |
+|---|---|---|---|
+| ARCH-01 | Foundation | Project settings and module boundaries | Import and parse validation |
+| MVP-01 | Survival loop | Third-person movement, gathering, inventory, survival, enemy and melee | Runtime walkthrough and regression |
+| ITEM-01 | Crafting | Recipe UI, item use and transactional tests | Unit/integration tests |
+| WORLD-01 | World | Final art, terrain, collision and navigation | Device profiling and visual QA |
+| UI-01 | UX | Touch controls, inventory, crafting and pause screens | Android touch QA |
+| BUILD-01 | Base building | Placement preview, collision, costs and persistence | Placement and save/load QA |
+| SAVE-01 | Persistence | Versioned save, validation, atomic write and recovery | Round-trip and corruption tests |
+| COMBAT-02 | Combat | Animation, hit windows, effects and enemy variety | Runtime combat QA |
+| ANDROID-01 | Release | Export, performance, lifecycle and packaging | Physical-device checklist |
 
-Every phase requires acceptance criteria, automated tests where practical, runtime evidence, regression review and explicit status. Import success is not gameplay qualification.
+MVP-01 is a first-pass gameplay slice using primitive geometry. It is not a content-complete game. Character animation, polished art, full touch UX, base building, save/load, audio, balancing and Android release qualification remain open.
+
+No feature is production-ready based only on code presence. Record engine version, device, steps, logs, screenshots/video and regression results. Never report runtime PASS without execution evidence.

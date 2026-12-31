@@ -1,38 +1,91 @@
 extends CharacterBody3D
-## Temporary third-person controller for the foundation sandbox.
+signal inventory_changed(snapshot: Dictionary)
+signal player_died
 @export_category("Movement")
-@export_range(0.5, 12.0, 0.1) var walk_speed := 4.0
-@export_range(1.0, 18.0, 0.1) var sprint_speed := 6.5
-@export_range(1.0, 40.0, 0.5) var acceleration := 18.0
-@export_range(1.0, 40.0, 0.5) var deceleration := 22.0
+@export var walk_speed := 4.0
+@export var sprint_speed := 6.5
+@export var acceleration := 18.0
+@export var deceleration := 22.0
 @export var jump_velocity := 4.5
+@export_category("Combat")
+@export var melee_damage := 25.0
+@export var interaction_distance := 3.0
 @export_category("Camera")
-@export_range(0.001, 0.02, 0.001) var mouse_sensitivity := 0.004
-@export_range(-80.0, -10.0, 1.0) var min_pitch_degrees := -65.0
-@export_range(10.0, 80.0, 1.0) var max_pitch_degrees := 55.0
+@export var mouse_sensitivity := 0.004
 @onready var camera_pivot: Node3D = $CameraPivot
-var _gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
+var survival: SurvivalComponent
+var inventory := InventoryService.new()
+var crafting: CraftingService
+var _gravity := float(ProjectSettings.get_setting("physics/3d/default_gravity"))
+var _attack_cooldown := 0.0
+
 func _ready() -> void:
+	add_to_group("player")
+	survival = SurvivalComponent.new()
+	survival.name = "Survival"
+	add_child(survival)
+	survival.died.connect(func() -> void: player_died.emit())
+	crafting = CraftingService.new(inventory)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * mouse_sensitivity)
 		camera_pivot.rotate_x(-event.relative.y * mouse_sensitivity)
-		camera_pivot.rotation.x = clampf(camera_pivot.rotation.x, deg_to_rad(min_pitch_degrees), deg_to_rad(max_pitch_degrees))
+		camera_pivot.rotation.x = clampf(camera_pivot.rotation.x, deg_to_rad(-65.0), deg_to_rad(55.0))
 	elif event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
 func _physics_process(delta: float) -> void:
+	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
 	elif Input.is_action_just_pressed("jump"):
 		velocity.y = jump_velocity
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
-	var move_direction := (global_basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
-	var target_speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
-	var horizontal_target := move_direction * target_speed
+	var direction := (global_basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
+	var speed := sprint_speed if Input.is_action_pressed("sprint") else walk_speed
+	var target := direction * speed
 	var rate := acceleration if input_vector.length_squared() > 0.0 else deceleration
-	velocity.x = move_toward(velocity.x, horizontal_target.x, rate * delta)
-	velocity.z = move_toward(velocity.z, horizontal_target.z, rate * delta)
+	velocity.x = move_toward(velocity.x, target.x, rate * delta)
+	velocity.z = move_toward(velocity.z, target.z, rate * delta)
+	if Input.is_action_just_pressed("interact"):
+		_interact()
+	if Input.is_action_just_pressed("attack"):
+		_attack()
 	move_and_slide()
+
+func receive_damage(amount: float) -> void:
+	if survival != null:
+		survival.apply_damage(amount)
+
+func _interact() -> void:
+	var target := _get_aim_target()
+	if target != null and target.has_method("interact"):
+		var result: Dictionary = target.interact(self)
+		if result.get("ok", false):
+			if inventory.add_item(String(result.get("item", "")), int(result.get("amount", 1))):
+				inventory_changed.emit(inventory.get_snapshot())
+			else:
+				push_warning("Inventory full or stack limit reached.")
+
+func _attack() -> void:
+	if _attack_cooldown > 0.0:
+		return
+	_attack_cooldown = 0.55
+	var target := _get_aim_target()
+	if target != null and target.is_in_group("enemies") and target.has_method("receive_damage"):
+		target.receive_damage(melee_damage)
+
+func _get_aim_target() -> Node3D:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return null
+	var start := camera.global_position
+	var finish := start + -camera.global_basis.z * interaction_distance
+	var query := PhysicsRayQueryParameters3D.create(start, finish)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return hit.get("collider") as Node3D if not hit.is_empty() else null

@@ -133,7 +133,7 @@ func _test_save_contract() -> void:
 	_expect(not SaveContract.validate_payload({"player": valid_player, "buildings": [{"type": "unknown", "position": [0.0, 0.5, 0.0]}]}), "save contract rejects unknown building types")
 	_expect(not SaveContract.validate_payload({"player": valid_player, "buildings": [{"type": "campfire", "position": [50.0, 0.5, 0.0]}]}), "save contract rejects out-of-bounds building positions")
 	_expect(not SaveContract.validate_payload({"player": valid_player, "enemies": [{"id": "enemy_01", "position": [0.0, 1.0, 0.0], "health": 101.0}]}), "save contract rejects enemy health above maximum")
-	_expect(not SaveContract.validate_payload({"player": valid_player, "enemies": []}), "save contract accepts an empty enemy set for a world without enemies")
+	_expect(SaveContract.validate_payload({"player": valid_player, "enemies": []}), "save contract accepts an empty enemy set for a world without enemies")
 	var multi_enemy_payload := {"player": valid_player, "enemies": [
 		{"id": "enemy_01", "archetype_id": "hostile_basic", "position": [7.0, 1.0, -5.0], "health": 45.0},
 		{"id": "enemy_02", "archetype_id": "hostile_basic", "position": [-7.0, 1.0, 5.0], "health": 30.0}

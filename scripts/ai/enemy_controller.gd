@@ -3,6 +3,7 @@ extends CharacterBody3D
 
 signal defeated
 
+@export var entity_id := "enemy_01"
 @export var max_health := 45.0
 @export var move_speed := 2.2
 @export var detection_range := 13.0
@@ -39,7 +40,6 @@ func _physics_process(delta: float) -> void:
 		_stop_horizontal(delta)
 		move_and_slide()
 		return
-
 	var offset := _target.global_position - global_position
 	offset.y = 0.0
 	var distance := offset.length()
@@ -75,8 +75,6 @@ func _get_chase_direction(direct_offset: Vector3) -> Vector3:
 	path_direction.y = 0.0
 	if not _navigation_agent.is_navigation_finished() and path_direction.length_squared() > 0.04:
 		return path_direction.normalized()
-	# Navigation data can be unavailable during initial map synchronization.
-	# Direct pursuit remains a safe fallback for this open-world MVP.
 	return direct_offset.normalized()
 
 func receive_damage(amount: float) -> void:
@@ -85,12 +83,49 @@ func receive_damage(amount: float) -> void:
 	health = maxf(0.0, health - amount)
 	if health <= 0.0:
 		_set_state(EnemyState.ID.DEAD)
+		velocity = Vector3.ZERO
+		collision_layer = 0
+		collision_mask = 0
+		visible = false
 		defeated.emit()
-		queue_free()
 
 func apply_damage(info: DamageInfo) -> void:
 	if info != null:
 		receive_damage(info.amount)
+
+func get_save_snapshot() -> Dictionary:
+	return {"id": entity_id, "position": [global_position.x, global_position.y, global_position.z], "health": health}
+
+func restore_save_snapshot(snapshot: Dictionary) -> bool:
+	if String(snapshot.get("id", "")) != entity_id:
+		return false
+	var position_data: Variant = snapshot.get("position")
+	var health_value: Variant = snapshot.get("health")
+	if not position_data is Array or position_data.size() != 3 or not SaveContract.is_finite_number(health_value):
+		return false
+	for component in position_data:
+		if not SaveContract.is_finite_number(component):
+			return false
+	var restored_health := float(health_value)
+	if restored_health < 0.0 or restored_health > max_health:
+		return false
+	var restored_position := Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
+	if absf(restored_position.x) > 40.0 or absf(restored_position.z) > 40.0 or restored_position.y < 0.0 or restored_position.y > 10.0:
+		return false
+	global_position = restored_position
+	health = restored_health
+	if health <= 0.0:
+		_set_state(EnemyState.ID.DEAD)
+		velocity = Vector3.ZERO
+		collision_layer = 0
+		collision_mask = 0
+		visible = false
+	else:
+		_set_state(EnemyState.ID.IDLE)
+		collision_layer = 1
+		collision_mask = 1
+		visible = true
+	return true
 
 func _stop_horizontal(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, 8.0 * delta)

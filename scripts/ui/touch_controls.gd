@@ -1,6 +1,5 @@
 class_name TouchControls
 extends Control
-## Multitouch overlay: left virtual stick, right-side camera drag and action buttons.
 
 const JOYSTICK_CENTER := Vector2(0.17, 0.80)
 const JOYSTICK_RADIUS := 0.14
@@ -53,8 +52,7 @@ func _handle_touch(event: InputEventScreenTouch) -> void:
 		elif role == "sprint":
 			sprint_pressed = true
 		elif role.begins_with("action:"):
-			var action := StringName(role.trim_prefix("action:"))
-			_pending_actions[action] = true
+			_pending_actions[StringName(role.trim_prefix("action:"))] = true
 		queue_redraw()
 	else:
 		var role := String(_touch_roles.get(event.index, ""))
@@ -66,23 +64,18 @@ func _handle_touch(event: InputEventScreenTouch) -> void:
 		queue_redraw()
 
 func _handle_drag(event: InputEventScreenDrag) -> void:
-	var role := String(_touch_roles.get(event.index, ""))
-	match role:
+	match String(_touch_roles.get(event.index, "")):
 		"move":
 			_update_move(event.position)
 		"look":
 			_look_delta += event.relative
-		"sprint":
-			pass
 
 func _classify_touch(position: Vector2) -> String:
 	var viewport_size := get_viewport_rect().size
-	var button_radius := _button_radius()
 	for action in BUTTON_LAYOUT:
 		var center: Vector2 = Vector2(BUTTON_LAYOUT[action]) * viewport_size
-		if position.distance_to(center) <= button_radius * 1.35:
+		if position.distance_to(center) <= _button_radius() * 1.35:
 			return "sprint" if action == &"sprint" else "action:" + String(action)
-	var joystick_center := JOYSTICK_CENTER * viewport_size
 	if position.x <= viewport_size.x * 0.36 and position.y >= viewport_size.y * 0.53:
 		return "move"
 	if position.x >= viewport_size.x * 0.48 and position.y <= viewport_size.y * 0.72:
@@ -93,7 +86,8 @@ func _update_move(position: Vector2) -> void:
 	var viewport_size := get_viewport_rect().size
 	var center := JOYSTICK_CENTER * viewport_size
 	var radius := minf(viewport_size.x, viewport_size.y) * JOYSTICK_RADIUS
-	_move_vector = ((position - center) / maxf(radius, 1.0)).limit_length(1.0)
+	var displacement := (position - center) / maxf(radius, 1.0)
+	_move_vector = Vector2(displacement.x, -displacement.y).limit_length(1.0)
 	queue_redraw()
 
 func _button_radius() -> float:

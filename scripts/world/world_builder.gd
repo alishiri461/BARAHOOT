@@ -42,17 +42,14 @@ func build() -> void:
 	_create_enemy(Vector3(7.0, 1.0, -5.0))
 
 func _create_navigation_region() -> void:
-	## Initial flat-world navigation polygon. Prop-aware baking is a separate QA gate.
 	var region := NavigationRegion3D.new()
 	region.name = "NavigationRegion"
 	var navigation_mesh := NavigationMesh.new()
 	navigation_mesh.agent_radius = 0.55
 	navigation_mesh.agent_height = 1.8
 	navigation_mesh.vertices = PackedVector3Array([
-		Vector3(-37.0, 0.51, 37.0),
-		Vector3(37.0, 0.51, 37.0),
-		Vector3(37.0, 0.51, -37.0),
-		Vector3(-37.0, 0.51, -37.0)
+		Vector3(-37.0, 0.51, 37.0), Vector3(37.0, 0.51, 37.0),
+		Vector3(37.0, 0.51, -37.0), Vector3(-37.0, 0.51, -37.0)
 	])
 	navigation_mesh.add_polygon(PackedInt32Array([0, 1, 2, 3]))
 	region.navigation_mesh = navigation_mesh
@@ -100,14 +97,8 @@ func _create_resource(world_position: Vector3, item_id: String, kind: int, resou
 		visual.mesh = flask_mesh
 	visual.position.y = 0.8
 	var material := StandardMaterial3D.new()
-	var material_colors := [
-		Color(0.32, 0.20, 0.11),
-		Color(0.42, 0.43, 0.45),
-		Color(0.25, 0.38, 0.18),
-		Color(0.68, 0.34, 0.12),
-		Color(0.12, 0.38, 0.68)
-	]
-	material.albedo_color = material_colors[kind]
+	var colors := [Color(0.32, 0.20, 0.11), Color(0.42, 0.43, 0.45), Color(0.25, 0.38, 0.18), Color(0.68, 0.34, 0.12), Color(0.12, 0.38, 0.68)]
+	material.albedo_color = colors[kind]
 	material.roughness = 0.95
 	visual.material_override = material
 	node.add_child(visual)
@@ -117,6 +108,7 @@ func _create_resource(world_position: Vector3, item_id: String, kind: int, resou
 
 func _create_enemy(world_position: Vector3) -> void:
 	var enemy := EnemyController.new()
+	enemy.entity_id = "enemy_01"
 	enemy.position = world_position
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()

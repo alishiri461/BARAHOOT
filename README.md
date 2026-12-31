@@ -8,7 +8,7 @@ Third-person offline survival for Android, built with Godot 4.7.2 and GDScript.
 
 **First playable-slice implementation — not runtime-qualified.** The project contains a modular-monolith foundation, third-person keyboard/mouse movement, resource gathering, bounded inventory, survival simulation, a basic enemy, melee interaction, crafting, HUD and first-pass save/load. Primitive geometry is currently used as an engineering test environment.
 
-This is an early playable-slice implementation, not a complete commercial game. Multitouch movement/look/actions, clean-run restart, basic flat-world enemy path following, food/water consumption, limited campfire placement/persistence and stone axe equip/gameplay modifiers are implemented in code but remain unqualified until Godot runtime and device tests pass. Final art, animation, equipment visuals, prop-aware navigation, expanded building pieces, progression, audio, localization and release validation remain open.
+This is an early playable-slice implementation, not a complete commercial game. The code includes multitouch controls, clean-run restart, enemy path-following fallback, consumables, campfire placement/dismantling, Stone Axe modifiers, a five-step onboarding objective chain, a persistent in-game clock, pause/resume and enemy position/health persistence. All remain unqualified until Godot runtime and device tests pass. Final art, animation, equipment rigging, prop-aware navigation, expanded building pieces, progression rewards, audio, localization and release validation remain open.
 
 ## Architecture
 
@@ -38,10 +38,21 @@ See docs/architecture/overview.md, docs/architecture/module-contracts.md and ADR
 | Equip Stone Axe | HUD | HUD |
 | Use Bandage | 4 or HUD | HUD |
 | Eat Dates / Drink Water | HUD | HUD |
-| Place Campfire | HUD; aim at clear ground | HUD; aim at clear ground |
+| Place / dismantle Campfire | HUD; aim at clear ground / target | HUD |
 | Save / Load | F5 / F9 or HUD | HUD |
+| Pause / Resume | ESC or HUD | HUD |
 
 Android orientation is configured to landscape. Touch controls provide multitouch movement, camera look and action buttons; physical-device QA remains mandatory.
+
+## First-run objectives
+
+1. Gather 5 wood.
+2. Gather 3 stone.
+3. Craft a Stone Axe.
+4. Defeat the hostile creature.
+5. Place a campfire.
+
+This event-driven onboarding chain is persisted, but does not yet grant rewards or unlock additional recipes.
 
 ## Save system
 
@@ -49,7 +60,7 @@ The first save slot is stored under user://saves/slot_01.json. It persists playe
 
 The JSON envelope has a schema version and timestamp. Payloads are validated before restore. A previously valid primary is copied to a backup before replacement; a valid backup is used when the primary is invalid. The replacement sequence is recoverable but is not guaranteed to be atomic on every filesystem.
 
-Enemy state, world time, quests and any building types other than campfires are not persisted. Corruption, interruption and device lifecycle tests remain required.
+Enemy position/health/death state, world time and onboarding progression are persisted. Enemy AI cooldown/target state and building types other than campfires are not persisted. Corruption, interruption and device lifecycle tests remain required.
 
 ## Domain regression tests
 

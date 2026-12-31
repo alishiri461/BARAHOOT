@@ -9,7 +9,9 @@
 | Survival | Health/hunger/thirst simulation | Stat signals, damage, restore and snapshot | HUD layout, inventory or persistence |
 | Inventory | Item quantities, capacity and atomic inventory transactions | Add/remove/query/restore/apply_transaction | Recipes, UI or save files |
 | Crafting | Recipe definitions and validation | can_craft/craft + crafted signal | File IO and UI nodes |
-| Building | Placement validation, campfire construction and building snapshots | place_campfire/get_snapshot/restore_snapshot | Inventory policy, save-file IO and HUD construction |
+| Progression | Objective definitions, event-driven counters and current objective | Record gather/craft/defeat/build, snapshot and restore | Inventory mutation, UI nodes or save-file IO |
+| World clock | Elapsed in-game seconds and day/time projection | Snapshot, restore and time_changed signal | Real-world clock mutation or lighting/weather simulation |
+| Building | Placement validation, campfire construction, dismantling and snapshots | place_campfire/dismantle/get_snapshot/restore_snapshot | Inventory policy, save-file IO and HUD construction |
 | World | Resource nodes, world spawning and stable entity registry | Interactable contract and world composition | HUD widgets |
 | Presentation | Display state and issue player commands | HUD controls/signals | Authoritative gameplay state |
 | Save | Schema validation, serialization, backup and recovery | save_game/load_game | Gameplay decisions or scene construction |
@@ -24,6 +26,9 @@
 - Survival values remain finite and within 0..100.
 - Building placement is bounded to the current flat world, rejects occupied positions and consumes one campfire kit only after placement validation.
 - Equipped tool state must reference an owned tool item; the Stone Axe modifies melee damage and wood gathering.
+- Progression consumes explicit gather/craft/defeat/build events and persists bounded counters and current step.
+- WorldClock advances only while the scene tree is running and persists elapsed game seconds.
+- Pause UI runs in always-process mode; gameplay simulation remains pausable.
 - Save data is untrusted input. Validate schema, types, ranges, item IDs, resource counts and building transforms before applying it.
 - UI state is derived from domain state and refreshed through signals/snapshots.
 
@@ -33,4 +38,4 @@ Use direct typed references for local composition and signals for state notifica
 
 ## Persistence contract
 
-Save schema v1 stores player position, yaw, camera pitch, inventory, survival stats, resource depletion and an optional array of campfire transforms. Older schema-v1 saves without the buildings field remain compatible. Unknown item IDs, invalid numeric values, malformed vectors, out-of-range resource counts, unsupported building types and out-of-bounds building positions are rejected. The save manager retains a backup of a previously validated primary save. The file replacement sequence is recoverable but is not guaranteed to be atomic on every filesystem.
+Save schema v1 stores player position, yaw, camera pitch, inventory, survival stats, resource depletion and optional campfire transforms, optional world_time/progression and optional enemy position/health snapshots. Older schema-v1 saves without the buildings field remain compatible. Unknown item IDs, invalid numeric values, malformed vectors, out-of-range resource counts, invalid progression/enemy state, unsupported building types and out-of-bounds building positions are rejected. The save manager retains a backup of a previously validated primary save. The file replacement sequence is recoverable but is not guaranteed to be atomic on every filesystem.

@@ -41,7 +41,13 @@ func refresh_from_player() -> void:
 		if _player.is_dead():
 			_on_player_died()
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and get_tree().paused:
+		pause_requested.emit()
+		get_viewport().set_input_as_handled()
+
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_layout()
 	_build_touch_controls()
 	_build_death_overlay()

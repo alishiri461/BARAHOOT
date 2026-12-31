@@ -60,6 +60,7 @@ static func validate_payload(payload: Variant) -> bool:
 	if payload.has("buildings"):
 		if not payload["buildings"] is Array or payload["buildings"].size() > MAX_BUILDINGS:
 			return false
+		var positions: Array[Vector3] = []
 		for building in payload["buildings"]:
 			if not building is Dictionary or String(building.get("type", "")) != "campfire":
 				return false
@@ -69,10 +70,44 @@ static func validate_payload(payload: Variant) -> bool:
 			for component in position_data:
 				if not is_finite_number(component):
 					return false
-			if absf(float(position_data[0])) > 35.0 or absf(float(position_data[2])) > 35.0:
+			var position := Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
+			if absf(position.x) > 35.0 or absf(position.z) > 35.0 or position.y < 0.45 or position.y > 0.65:
 				return false
-			if float(position_data[1]) < 0.45 or float(position_data[1]) > 0.65:
-				return false
+			for existing_position in positions:
+				if existing_position.distance_to(position) < 0.96:
+					return false
+			positions.append(position)
 			if building.has("rotation_y") and not is_finite_number(building["rotation_y"]):
 				return false
+	if payload.has("world_time"):
+		if not payload["world_time"] is Dictionary or not is_finite_number(payload["world_time"].get("elapsed_seconds")):
+			return false
+		var elapsed := float(payload["world_time"]["elapsed_seconds"])
+		if elapsed < 0.0 or elapsed > 315360000.0:
+			return false
+	if payload.has("progression"):
+		var quest_candidate := QuestService.new()
+		if not payload["progression"] is Dictionary or not quest_candidate.restore_snapshot(payload["progression"]):
+			return false
+	if payload.has("enemies"):
+		if not payload["enemies"] is Array or payload["enemies"].size() > 32:
+			return false
+		var enemy_ids: Array[String] = []
+		for enemy in payload["enemies"]:
+			if not enemy is Dictionary:
+				return false
+			var enemy_id := String(enemy.get("id", ""))
+			var position_data: Variant = enemy.get("position")
+			var health_value: Variant = enemy.get("health")
+			if enemy_id.is_empty() or enemy_ids.has(enemy_id) or not position_data is Array or position_data.size() != 3 or not is_finite_number(health_value):
+				return false
+			for component in position_data:
+				if not is_finite_number(component):
+					return false
+			var enemy_position := Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
+			if absf(enemy_position.x) > 40.0 or absf(enemy_position.z) > 40.0 or enemy_position.y < 0.0 or enemy_position.y > 10.0:
+				return false
+			if float(health_value) < 0.0 or float(health_value) > 45.0:
+				return false
+			enemy_ids.append(enemy_id)
 	return true

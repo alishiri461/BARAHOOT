@@ -75,7 +75,7 @@ func _is_valid_placement(world_position: Vector3) -> bool:
 	var overlaps := get_world_3d().direct_space_state.intersect_shape(query, 24)
 	for overlap in overlaps:
 		var collider: Object = overlap.get("collider")
-		if collider is Node and (collider as Node).is_in_group("player"):
+		if collider is Node and ((collider as Node).is_in_group("player") or (collider as Node).is_in_group("build_surfaces")):
 			continue
 		return false
 	return true

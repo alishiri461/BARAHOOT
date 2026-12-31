@@ -12,6 +12,8 @@ func _run() -> void:
 	_test_crafting()
 	_test_survival_consumables()
 	_test_save_contract()
+	_test_quest_progression()
+	_test_world_clock()
 	print("BARAHOOT DOMAIN TESTS: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -63,10 +65,35 @@ func _test_survival_consumables() -> void:
 	survival.consume_food(0.0, 45.0)
 	_expect(is_equal_approx(survival.thirst, 80.0), "water restores thirst")
 
+func _test_quest_progression() -> void:
+	var quests := QuestService.new()
+	_expect(String(quests.get_current_objective()["id"]) == "gather_wood", "new run starts with wood objective")
+	quests.record_gather("wood", 5)
+	_expect(String(quests.get_current_objective()["id"]) == "gather_stone", "wood objective advances at target")
+	quests.record_gather("stone", 3)
+	quests.record_craft("stone_axe")
+	_expect(String(quests.get_current_objective()["id"]) == "defeat_enemy", "crafting objective advances")
+	quests.record_enemy_defeated()
+	quests.record_building_placed("campfire")
+	_expect(quests.is_complete(), "tutorial progression completes after campfire placement")
+	var restored := QuestService.new()
+	_expect(restored.restore_snapshot(quests.get_snapshot()) and restored.is_complete(), "progression snapshot restores completed state")
+	var invalid := quests.get_snapshot()
+	invalid["counts"]["unknown"] = 5
+	_expect(not restored.restore_snapshot(invalid), "progression rejects unknown counter keys")
+
+func _test_world_clock() -> void:
+	var clock := WorldClock.new()
+	clock.elapsed_seconds = 90061.0
+	_expect(clock.get_display_time() == "DAY 2  01:01", "world clock formats day rollover")
+	var restored := WorldClock.new()
+	_expect(restored.restore_snapshot(clock.get_snapshot()), "world clock restores valid elapsed time")
+	_expect(not restored.restore_snapshot({"elapsed_seconds": INF}), "world clock rejects non-finite elapsed time")
+
 func _test_save_contract() -> void:
 	var valid_player := {"position": [0.0, 1.0, -2.0], "rotation_y": 0.5, "camera_pitch": -0.2, "inventory": {"wood": 4, "bandage": 1, "dried_dates": 2, "water_flask": 1}, "survival": {"health": 75.0, "hunger": 90.0, "thirst": 80.0}}
 	var valid_buildings := [{"type": "campfire", "position": [3.0, 0.5, -4.0], "rotation_y": 0.3}]
-	_expect(SaveContract.validate_payload({"player": valid_player, "resources": {"resource_01": 3}, "buildings": valid_buildings}), "save contract accepts valid player, resources and buildings")
+	_expect(SaveContract.validate_payload({"player": valid_player, "resources": {"resource_01": 3}, "buildings": valid_buildings, "world_time": {"elapsed_seconds": 28800.0}, "progression": QuestService.new().get_snapshot(), "enemies": [{"id": "enemy_01", "position": [7.0, 1.0, -5.0], "health": 45.0}]}), "save contract accepts valid player, resources and buildings")
 	var equipped_player := valid_player.duplicate(true)
 	equipped_player["inventory"]["stone_axe"] = 1
 	equipped_player["equipped_tool"] = "stone_axe"
@@ -83,3 +110,4 @@ func _test_save_contract() -> void:
 	_expect(not SaveContract.validate_payload({"player": valid_player, "resources": {"resource_01": -1}}), "save contract rejects invalid resource depletion")
 	_expect(not SaveContract.validate_payload({"player": valid_player, "buildings": [{"type": "unknown", "position": [0.0, 0.5, 0.0]}]}), "save contract rejects unknown building types")
 	_expect(not SaveContract.validate_payload({"player": valid_player, "buildings": [{"type": "campfire", "position": [50.0, 0.5, 0.0]}]}), "save contract rejects out-of-bounds building positions")
+	_expect(not SaveContract.validate_payload({"player": valid_player, "enemies": [{"id": "enemy_01", "position": [0.0, 1.0, 0.0], "health": 46.0}]}), "save contract rejects enemy health above maximum")

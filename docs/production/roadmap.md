@@ -28,8 +28,13 @@
 - [x] Limited campfire placement, overlap validation and transform persistence
 - [x] Stone axe equip state, placeholder visual and gameplay modifiers
 - [ ] Prop-aware NavigationMesh baking and obstacle avoidance
-- [ ] Expanded base-building pieces, placement previews and dismantling
-- [ ] Progression and unlock loop
+- [ ] Persist enemy attack cooldown, AI target and loot/drop state
+- [x] Targeted campfire dismantling (no material refund)
+- [x] Five-step event-driven onboarding progression
+- [x] Persistent in-game clock and pause/resume menu
+- [x] Persist enemy position, health and defeated state
+- [ ] Expanded base-building pieces, placement previews and dismantling refunds
+- [ ] Progression unlock gates, rewards and additional quests
 - [ ] Final character, animation, environment art, audio and localization
 - [ ] Android lifecycle validation and device performance qualification
 - [ ] Release signing, export presets and release checklist

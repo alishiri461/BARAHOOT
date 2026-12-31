@@ -2,6 +2,8 @@ class_name PlayerController
 extends CharacterBody3D
 
 signal inventory_changed(snapshot: Dictionary)
+signal resource_gathered(item_id: String, amount: int)
+signal crafted(recipe_id: StringName, output_item_id: StringName, amount: int)
 signal player_died
 
 @export_category("Movement")
@@ -38,10 +40,17 @@ func _ready() -> void:
 	add_child(survival)
 	survival.died.connect(_on_died)
 	inventory.changed.connect(func(snapshot: Dictionary) -> void: inventory_changed.emit(snapshot))
-	crafting = CraftingService.new(inventory)
+	_create_crafting_service()
 	_build_tool_visual()
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _create_crafting_service() -> void:
+	crafting = CraftingService.new(inventory)
+	crafting.crafted.connect(_on_crafted)
+
+func _on_crafted(recipe_id: StringName, output_item_id: StringName, amount: int) -> void:
+	crafted.emit(recipe_id, output_item_id, amount)
 
 func _build_tool_visual() -> void:
 	var visual_root := get_node_or_null("VisualRoot") as Node3D
@@ -52,7 +61,6 @@ func _build_tool_visual() -> void:
 	_tool_pivot.position = Vector3(0.38, 0.92, -0.12)
 	_tool_pivot.visible = false
 	visual_root.add_child(_tool_pivot)
-
 	var handle := MeshInstance3D.new()
 	var handle_mesh := CylinderMesh.new()
 	handle_mesh.top_radius = 0.045
@@ -65,7 +73,6 @@ func _build_tool_visual() -> void:
 	handle_material.roughness = 0.95
 	handle.material_override = handle_material
 	_tool_pivot.add_child(handle)
-
 	var axe_head := MeshInstance3D.new()
 	var head_mesh := BoxMesh.new()
 	head_mesh.size = Vector3(0.34, 0.20, 0.16)
@@ -109,7 +116,6 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= _gravity * delta
 	elif jump_pressed:
 		velocity.y = jump_velocity
-
 	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 	if is_instance_valid(touch_controls):
 		var touch_vector := touch_controls.get_move_vector()
@@ -122,7 +128,6 @@ func _physics_process(delta: float) -> void:
 	var rate := acceleration if input_vector.length_squared() > 0.0 else deceleration
 	velocity.x = move_toward(velocity.x, target_velocity.x, rate * delta)
 	velocity.z = move_toward(velocity.z, target_velocity.z, rate * delta)
-
 	if Input.is_action_just_pressed("interact") or _consume_touch_action(&"interact"):
 		_interact()
 	if Input.is_action_just_pressed("attack") or _consume_touch_action(&"attack"):
@@ -197,18 +202,26 @@ func place_campfire() -> bool:
 	var surface := hit.get("collider") as Node
 	if surface == null or not surface.is_in_group("build_surfaces"):
 		return false
-	var placement_position: Vector3 = hit["position"]
-	return building_service.place_campfire(placement_position, inventory)
+	return building_service.place_campfire(hit["position"], inventory)
+
+func dismantle_aimed_campfire() -> bool:
+	if _is_dead or building_service == null:
+		return false
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return false
+	var query := PhysicsRayQueryParameters3D.create(camera.global_position, camera.global_position + -camera.global_basis.z * interaction_distance)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return false
+	var target := hit.get("collider") as Node
+	if target == null or not target.is_in_group("buildings"):
+		return false
+	return building_service.dismantle_nearest_campfire(target.global_position, 0.8)
 
 func get_save_snapshot() -> Dictionary:
-	return {
-		"position": [global_position.x, global_position.y, global_position.z],
-		"rotation_y": rotation.y,
-		"camera_pitch": camera_pivot.rotation.x,
-		"equipped_tool": _equipped_tool_id,
-		"inventory": inventory.get_snapshot(),
-		"survival": survival.get_snapshot()
-	}
+	return {"position": [global_position.x, global_position.y, global_position.z], "rotation_y": rotation.y, "camera_pitch": camera_pivot.rotation.x, "equipped_tool": _equipped_tool_id, "inventory": inventory.get_snapshot(), "survival": survival.get_snapshot()}
 
 func restore_save_snapshot(snapshot: Dictionary) -> bool:
 	if not SaveContract.validate_player(snapshot):
@@ -221,7 +234,7 @@ func restore_save_snapshot(snapshot: Dictionary) -> bool:
 		return false
 	inventory = inventory_candidate
 	inventory.changed.connect(func(state: Dictionary) -> void: inventory_changed.emit(state))
-	crafting = CraftingService.new(inventory)
+	_create_crafting_service()
 	global_position = Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
 	rotation.y = float(snapshot.get("rotation_y", 0.0))
 	camera_pivot.rotation.x = clampf(float(snapshot.get("camera_pitch", 0.0)), deg_to_rad(-65.0), deg_to_rad(55.0))
@@ -249,7 +262,9 @@ func _interact() -> void:
 		var amount := int(result.get("amount", 0))
 		if item_id == "wood" and is_tool_equipped():
 			amount += 1
-		if not inventory.add_item(item_id, amount):
+		if inventory.add_item(item_id, amount):
+			resource_gathered.emit(item_id, amount)
+		else:
 			push_error("Resource interaction violated inventory preflight invariant.")
 
 func _attack() -> void:
@@ -258,8 +273,7 @@ func _attack() -> void:
 	_attack_cooldown = 0.55
 	var target_node := _get_aim_target()
 	if target_node != null and target_node.is_in_group("enemies") and target_node.has_method("receive_damage"):
-		var damage_multiplier := 2.2 if is_tool_equipped() else 1.0
-		target_node.receive_damage(melee_damage * damage_multiplier)
+		target_node.receive_damage(melee_damage * (2.2 if is_tool_equipped() else 1.0))
 
 func _get_aim_target() -> Node3D:
 	var camera := get_viewport().get_camera_3d()

@@ -37,6 +37,24 @@ func consume_food(hunger_restore: float, thirst_restore: float = 0.0) -> void:
 	_set_stat(&"hunger", hunger + maxf(0.0, hunger_restore))
 	_set_stat(&"thirst", thirst + maxf(0.0, thirst_restore))
 
+func get_snapshot() -> Dictionary:
+	return {"health": health, "hunger": hunger, "thirst": thirst}
+
+func restore_snapshot(snapshot: Dictionary) -> bool:
+	for key in ["health", "hunger", "thirst"]:
+		if not snapshot.has(key):
+			return false
+		var value := float(snapshot[key])
+		if is_nan(value) or is_inf(value) or value < 0.0 or value > 100.0:
+			return false
+	health = float(snapshot["health"])
+	hunger = float(snapshot["hunger"])
+	thirst = float(snapshot["thirst"])
+	_dead = health <= 0.0
+	if _dead:
+		died.emit()
+	return true
+
 func _set_stat(stat_id: StringName, value: float) -> void:
 	var bounded := clampf(value, 0.0, 100.0)
 	match stat_id:

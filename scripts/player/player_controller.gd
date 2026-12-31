@@ -68,6 +68,36 @@ func receive_damage(amount: float) -> void:
 	if survival != null:
 		survival.apply_damage(amount)
 
+func get_save_snapshot() -> Dictionary:
+	return {
+		"position": [global_position.x, global_position.y, global_position.z],
+		"rotation_y": rotation.y,
+		"camera_pitch": camera_pivot.rotation.x,
+		"inventory": inventory.get_snapshot(),
+		"survival": survival.get_snapshot()
+	}
+
+func restore_save_snapshot(snapshot: Dictionary) -> bool:
+	if not snapshot.has("position") or not snapshot["position"] is Array or snapshot["position"].size() != 3:
+		return false
+	if not snapshot.has("inventory") or not snapshot["inventory"] is Dictionary:
+		return false
+	if not snapshot.has("survival") or not snapshot["survival"] is Dictionary:
+		return false
+	var pos: Array = snapshot["position"]
+	for component in pos:
+		if not (component is int or component is float) or is_nan(float(component)) or is_inf(float(component)):
+			return false
+	if not inventory.restore(snapshot["inventory"]):
+		return false
+	if not survival.restore_snapshot(snapshot["survival"]):
+		return false
+	global_position = Vector3(float(pos[0]), float(pos[1]), float(pos[2]))
+	rotation.y = float(snapshot.get("rotation_y", 0.0))
+	camera_pivot.rotation.x = clampf(float(snapshot.get("camera_pitch", 0.0)), deg_to_rad(-65.0), deg_to_rad(55.0))
+	inventory_changed.emit(inventory.get_snapshot())
+	return true
+
 func _craft(recipe_id: String) -> void:
 	if crafting.craft(recipe_id):
 		inventory_changed.emit(inventory.get_snapshot())
@@ -82,9 +112,8 @@ func _interact() -> void:
 		push_warning("Inventory full or stack limit reached.")
 		return
 	var result: Dictionary = target_node.interact(self)
-	if result.get("ok", false):
-		if inventory.add_item(String(result.get("item", "")), int(result.get("amount", 1))):
-			inventory_changed.emit(inventory.get_snapshot())
+	if result.get("ok", false) and inventory.add_item(String(result.get("item", "")), int(result.get("amount", 1))):
+		inventory_changed.emit(inventory.get_snapshot())
 
 func _attack() -> void:
 	if _attack_cooldown > 0.0:

@@ -15,6 +15,8 @@ window/stretch/mode="canvas_items"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 environment/defaults/default_clear_color=Color(0.16, 0.19, 0.22, 1)
+[autoload]
+SaveManager="*res://scripts/save/save_manager.gd"
 [input]
 move_forward={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":87)]}
 move_backward={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":83)]}
@@ -27,3 +29,5 @@ attack={"deadzone":0.2,"events":[Object(InputEventMouseButton,"button_index":1)]
 craft_axe={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":49)]}
 craft_campfire={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":50)]}
 craft_bandage={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":51)]}
+save_game={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":4194324)]}
+load_game={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":4194328)]}

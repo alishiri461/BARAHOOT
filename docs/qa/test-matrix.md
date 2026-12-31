@@ -20,15 +20,16 @@ All tests remain **NOT RUN** until executed in Godot 4.7.2. Code presence is not
 | ID | Test | Expected result | Status |
 |---|---|---|---|
 | SAVE-001 | Save a new game | Versioned JSON save is created | NOT RUN |
-| SAVE-002 | Restart with a valid save | Player, inventory, survival stats and resource depletion restore | NOT RUN |
+| SAVE-002 | Restart with a valid save | Player, inventory, survival stats, resources and campfires restore | NOT RUN |
 | SAVE-003 | Corrupt primary save with valid backup | Backup is loaded | NOT RUN |
 | SAVE-004 | Invalid player position/stat data | Restore is rejected without applying invalid state | NOT RUN |
 | SAVE-005 | Save with unknown inventory ID or invalid resource count | Save is rejected before writing | NOT RUN |
 | SAVE-006 | Fail temporary-file replacement | Previous valid save remains recoverable | NOT RUN |
 | SAVE-007 | Select START NEW RUN | Temporary, primary and backup save files are removed before scene reload | NOT RUN |
 | SAVE-008 | Save deletion fails | Scene does not reload and the HUD reports restart failure | NOT RUN |
+| SAVE-009 | Load building array with unknown type or invalid transform | Save contract rejects the entire payload | NOT RUN |
 
-## ITEM-01
+## ITEM / BUILDING
 
 | ID | Test | Expected result | Status |
 |---|---|---|---|
@@ -36,10 +37,11 @@ All tests remain **NOT RUN** until executed in Godot 4.7.2. Code presence is not
 | ITEM-002 | Craft stone axe with sufficient materials | Ingredients are removed and one axe is added | NOT RUN |
 | ITEM-003 | Craft campfire kit with sufficient materials | Ingredients are removed and one kit is added | NOT RUN |
 | ITEM-004 | Craft bandage with 3 fiber | Fiber is consumed and one bandage is added | NOT RUN |
-| ITEM-005 | Attempt crafting without ingredients | Craft action is unavailable or rejected; inventory unchanged | NOT RUN |
-| ITEM-006 | Use bandage below maximum health | One bandage is consumed and health increases by up to 35 | NOT RUN |
-| ITEM-007 | Use bandage at maximum health or with none | Action is disabled/rejected and inventory unchanged | NOT RUN |
-| ITEM-008 | Load save after crafting/using item | Inventory HUD and available craft actions reflect restored state | NOT RUN |
+| ITEM-005 | Eat dates / drink water | Correct survival values are restored and one item is consumed | NOT RUN |
+| ITEM-006 | Place campfire on clear ground | One kit is consumed and a campfire appears | NOT RUN |
+| ITEM-007 | Place campfire while aiming at resource / enemy / blocked area | Placement is rejected and inventory is unchanged | NOT RUN |
+| ITEM-008 | Place beyond building limit | Placement is rejected and inventory is unchanged | NOT RUN |
+| ITEM-009 | Save and reload placed campfires | Building transforms and count are restored | NOT RUN |
 
 ## CORE / Gameplay
 

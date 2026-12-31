@@ -24,6 +24,7 @@ var survival: SurvivalComponent
 var inventory := InventoryService.new()
 var crafting: CraftingService
 var touch_controls: TouchControls
+var building_service: BuildingService
 var _gravity := float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 var _attack_cooldown := 0.0
 var _is_dead := false
@@ -131,6 +132,24 @@ func drink_water() -> bool:
 		return false
 	survival.consume_food(0.0, 45.0)
 	return true
+
+func place_campfire() -> bool:
+	if _is_dead or building_service == null or not inventory.has_item("campfire_kit"):
+		return false
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return false
+	var start := camera.global_position
+	var finish := start + -camera.global_basis.z * 8.0
+	var query := PhysicsRayQueryParameters3D.create(start, finish)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return false
+	var surface := hit.get("collider") as Node
+	if surface == null or not surface.is_in_group("build_surfaces"):
+		return false
+	return building_service.place_campfire(hit["position"], inventory)
 
 func get_save_snapshot() -> Dictionary:
 	return {

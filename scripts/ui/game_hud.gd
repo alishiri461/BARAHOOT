@@ -13,6 +13,7 @@ var _recipe_buttons: Dictionary = {}
 var _use_bandage_button: Button
 var _eat_dates_button: Button
 var _drink_water_button: Button
+var _place_campfire_button: Button
 var _touch_controls: TouchControls
 var _death_overlay: Control
 
@@ -100,6 +101,11 @@ func _build_layout() -> void:
 	_drink_water_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_drink_water_button.pressed.connect(_on_drink_water_pressed)
 	consumable_row.add_child(_drink_water_button)
+	_place_campfire_button = Button.new()
+	_place_campfire_button.text = "Place Campfire (1 Kit)"
+	_place_campfire_button.disabled = true
+	_place_campfire_button.pressed.connect(_on_place_campfire_pressed)
+	column.add_child(_place_campfire_button)
 	_message_label = Label.new()
 	_message_label.text = "Gather resources and survive."
 	_message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -188,6 +194,7 @@ func _refresh_actions() -> void:
 	_use_bandage_button.disabled = _player.is_dead() or not _player.inventory.has_item("bandage") or _player.survival.health >= _player.survival.max_health
 	_eat_dates_button.disabled = _player.is_dead() or not _player.inventory.has_item("dried_dates") or (_player.survival.hunger >= 100.0 and _player.survival.thirst >= 100.0)
 	_drink_water_button.disabled = _player.is_dead() or not _player.inventory.has_item("water_flask") or _player.survival.thirst >= 100.0
+	_place_campfire_button.disabled = _player.is_dead() or not _player.inventory.has_item("campfire_kit")
 
 func _on_craft_pressed(recipe_id: String) -> void:
 	if not is_instance_valid(_player) or _player.is_dead() or not _player.crafting.craft(recipe_id):
@@ -204,3 +211,7 @@ func _on_eat_dates_pressed() -> void:
 func _on_drink_water_pressed() -> void:
 	if is_instance_valid(_player) and not _player.drink_water():
 		show_message("WATER NOT USED — check thirst and inventory.")
+
+func _on_place_campfire_pressed() -> void:
+	if not is_instance_valid(_player) or not _player.place_campfire():
+		show_message("CAMPFIRE NOT PLACED — aim at clear ground and carry a kit.")

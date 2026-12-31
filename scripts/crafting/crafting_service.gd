@@ -10,12 +10,19 @@ const RECIPES := {
 }
 
 var inventory: InventoryService
+var progression: QuestService
 
-func _init(p_inventory: InventoryService) -> void:
+func _init(p_inventory: InventoryService, p_progression: QuestService = null) -> void:
 	inventory = p_inventory
+	progression = p_progression
+
+func is_recipe_unlocked(recipe_id: String) -> bool:
+	if not RECIPES.has(recipe_id):
+		return false
+	return progression == null or progression.is_recipe_unlocked(recipe_id)
 
 func can_craft(recipe_id: String) -> bool:
-	if inventory == null or not RECIPES.has(recipe_id):
+	if inventory == null or not is_recipe_unlocked(recipe_id):
 		return false
 	var recipe: Dictionary = RECIPES[recipe_id]
 	var ingredients: Dictionary = recipe["ingredients"]

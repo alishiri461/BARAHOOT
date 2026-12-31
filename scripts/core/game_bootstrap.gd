@@ -36,6 +36,7 @@ func _ready() -> void:
 		_player.position = Vector3(0.0, 1.1, 0.0)
 		add_child(_player)
 	_player.building_service = _buildings
+	_player.set_progression(_quests)
 	_player.resource_gathered.connect(_quests.record_gather)
 	_player.crafted.connect(_on_crafted)
 	for enemy in get_tree().get_nodes_in_group("enemies"):

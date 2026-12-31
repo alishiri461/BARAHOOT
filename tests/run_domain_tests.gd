@@ -56,6 +56,18 @@ func _test_crafting() -> void:
 	_expect(inventory.has_item("stone_axe"), "craft output appears in inventory")
 	_expect(inventory.get_amount("wood") == 0 and inventory.get_amount("stone") == 0, "craft consumes exact ingredients")
 	_expect(not crafting.craft("stone_axe"), "craft rejects duplicate without materials")
+	var gated_quests := QuestService.new()
+	var gated_inventory := InventoryService.new()
+	gated_inventory.add_item("wood", 5)
+	gated_inventory.add_item("stone", 3)
+	var gated_crafting := CraftingService.new(gated_inventory, gated_quests)
+	_expect(not gated_crafting.is_recipe_unlocked("stone_axe"), "stone axe remains locked until gather objectives are recorded")
+	gated_quests.record_gather("wood", 5)
+	gated_quests.record_gather("stone", 3)
+	_expect(gated_crafting.is_recipe_unlocked("stone_axe") and gated_crafting.can_craft("stone_axe"), "stone axe unlocks after gathering objectives")
+	_expect(not gated_crafting.is_recipe_unlocked("campfire"), "campfire remains locked before enemy defeat")
+	gated_quests.record_enemy_defeated()
+	_expect(gated_crafting.is_recipe_unlocked("campfire"), "campfire unlocks after enemy defeat")
 
 func _test_survival_consumables() -> void:
 	var survival := SurvivalComponent.new()

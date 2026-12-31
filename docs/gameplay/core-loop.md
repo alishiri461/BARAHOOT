@@ -2,6 +2,12 @@
 
 Proposed loop, pending reference-game verification: Explore -> Gather -> Craft -> Survive/Fight -> Build/Progress -> Explore.
 
+## Implemented onboarding progression
+- Gather 5 wood and 3 stone to unlock the Stone Axe recipe.
+- Craft the Stone Axe, then defeat the hostile creature to unlock the Campfire Kit recipe.
+- Place a campfire to complete the initial objective chain.
+- Bandages remain available independently of the objective chain.
+
 ## MVP proposal
 - Third-person movement and camera
 - One bounded desert region

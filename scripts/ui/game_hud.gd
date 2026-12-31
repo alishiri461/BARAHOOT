@@ -280,6 +280,7 @@ func _refresh_actions() -> void:
 	for recipe_id in _recipe_buttons:
 		var button: Button = _recipe_buttons[recipe_id]
 		button.disabled = _player.is_dead() or not _player.crafting.can_craft(String(recipe_id))
+		button.tooltip_text = "Recipe locked: complete the required survival objectives." if not _player.crafting.is_recipe_unlocked(String(recipe_id)) else ""
 	_equip_axe_button.disabled = _player.is_dead() or not _player.inventory.has_item("stone_axe")
 	_equip_axe_button.text = "Unequip Stone Axe" if _player.is_tool_equipped() else "Equip Stone Axe"
 	_use_bandage_button.disabled = _player.is_dead() or not _player.inventory.has_item("bandage") or _player.survival.health >= _player.survival.max_health

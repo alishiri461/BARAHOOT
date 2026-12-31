@@ -48,6 +48,17 @@ func get_current_objective() -> Dictionary:
 		progress = 1 if bool(_completed.get(objective_id, false)) else 0
 	return {"id": objective_id, "title": String(objective["title"]), "target": int(objective["target"]), "progress": mini(progress, int(objective["target"])), "completed": progress >= int(objective["target"])}
 
+func is_recipe_unlocked(recipe_id: String) -> bool:
+	match recipe_id:
+		"bandage":
+			return true
+		"stone_axe":
+			return int(_counts["wood"]) >= 5 and int(_counts["stone"]) >= 3
+		"campfire":
+			return bool(_completed.get("defeat_enemy", false))
+		_:
+			return false
+
 func is_complete() -> bool:
 	return _current_index >= OBJECTIVES.size()
 

@@ -27,6 +27,7 @@ var inventory := InventoryService.new()
 var crafting: CraftingService
 var touch_controls: TouchControls
 var building_service: BuildingService
+var progression: QuestService
 var _tool_pivot: Node3D
 var _equipped_tool_id := ""
 var _gravity := float(ProjectSettings.get_setting("physics/3d/default_gravity"))
@@ -46,8 +47,12 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _create_crafting_service() -> void:
-	crafting = CraftingService.new(inventory)
+	crafting = CraftingService.new(inventory, progression)
 	crafting.crafted.connect(_on_crafted)
+
+func set_progression(service: QuestService) -> void:
+	progression = service
+	_create_crafting_service()
 
 func _on_crafted(recipe_id: StringName, output_item_id: StringName, amount: int) -> void:
 	crafted.emit(recipe_id, output_item_id, amount)

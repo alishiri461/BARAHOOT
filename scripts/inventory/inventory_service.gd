@@ -83,7 +83,7 @@ static func validate_snapshot(snapshot: Variant) -> bool:
 			return false
 		var item_id := String(key_variant)
 		var amount_variant: Variant = snapshot[key_variant]
-		if not ItemCatalog.contains(item_id) or not amount_variant is int:
+		if not ItemCatalog.contains(item_id) or not NumericValidation.is_integer_value(amount_variant):
 			return false
 		var amount := int(amount_variant)
 		if amount < 1 or amount > ItemCatalog.max_stack(item_id):

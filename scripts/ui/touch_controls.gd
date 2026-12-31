@@ -102,7 +102,7 @@ func _draw() -> void:
 	draw_circle(joystick_center + _move_vector * joystick_radius, joystick_radius * 0.38, Color(0.85, 0.90, 0.95, 0.55))
 	for action in BUTTON_LAYOUT:
 		var center: Vector2 = Vector2(BUTTON_LAYOUT[action]) * viewport_size
-		var pressed := (action == &"sprint" and sprint_pressed) or bool(_pending_actions.get(action, false))
+		var pressed: bool = (action == &"sprint" and sprint_pressed) or bool(_pending_actions.get(action, false))
 		draw_circle(center, _button_radius(), Color(0.08, 0.10, 0.12, 0.48 if pressed else 0.30))
 		draw_arc(center, _button_radius(), 0.0, TAU, 40, Color(0.90, 0.94, 0.98, 0.72), 2.5)
 		var labels := {&"sprint": "RUN", &"interact": "USE", &"jump": "JMP", &"attack": "ATK"}

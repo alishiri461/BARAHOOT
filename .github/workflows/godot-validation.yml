@@ -43,8 +43,27 @@ jobs:
 
       - name: Import and parse project
         run: |
-          "$GODOT" --headless --editor --path . --quit
+          set -o pipefail
+          "$GODOT" --headless --editor --path . --quit 2>&1 | tee "$RUNNER_TEMP/godot-import.log"
+          if grep -E "SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script" "$RUNNER_TEMP/godot-import.log"; then
+            echo "Godot reported script/import errors."
+            exit 1
+          fi
+
+      - name: Main scene startup smoke test
+        run: |
+          set -o pipefail
+          "$GODOT" --headless --path . --quit-after 5 2>&1 | tee "$RUNNER_TEMP/godot-runtime.log"
+          if grep -E "SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script" "$RUNNER_TEMP/godot-runtime.log"; then
+            echo "Godot reported runtime script errors."
+            exit 1
+          fi
 
       - name: Run domain regression suite
         run: |
-          "$GODOT" --headless --path . --script res://tests/run_domain_tests.gd
+          set -o pipefail
+          "$GODOT" --headless --path . --script res://tests/run_domain_tests.gd 2>&1 | tee "$RUNNER_TEMP/godot-tests.log"
+          if grep -E "SCRIPT ERROR:|Parse Error:|Compile Error:" "$RUNNER_TEMP/godot-tests.log"; then
+            echo "Godot reported test script errors."
+            exit 1
+          fi

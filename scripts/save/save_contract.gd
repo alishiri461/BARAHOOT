@@ -111,3 +111,20 @@ static func validate_payload(payload: Variant) -> bool:
 				return false
 			enemy_ids.append(enemy_id)
 	return true
+
+
+static func validate_resource_snapshot(resources: Variant, expected_keys: Array[String]) -> bool:
+	if not resources is Dictionary or resources.size() != expected_keys.size():
+		return false
+	var expected: Dictionary = {}
+	for resource_key in expected_keys:
+		if resource_key.is_empty() or expected.has(resource_key) or not resources.has(resource_key):
+			return false
+		var count: Variant = resources[resource_key]
+		if not count is int or int(count) < 0 or int(count) > 20:
+			return false
+		expected[resource_key] = true
+	for resource_key in resources:
+		if not resource_key is String or not expected.has(String(resource_key)):
+			return false
+	return true

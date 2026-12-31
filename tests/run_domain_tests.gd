@@ -12,6 +12,7 @@ func _run() -> void:
 	_test_crafting()
 	_test_survival_consumables()
 	_test_save_contract()
+	_test_resource_snapshot_contract()
 	_test_quest_progression()
 	_test_world_clock()
 	print("BARAHOOT DOMAIN TESTS: %d passed, %d failed" % [_passed, _failed])
@@ -76,6 +77,7 @@ func _test_survival_consumables() -> void:
 	_expect(is_equal_approx(survival.hunger, 75.0) and is_equal_approx(survival.thirst, 35.0), "food restores hunger and hydration")
 	survival.consume_food(0.0, 45.0)
 	_expect(is_equal_approx(survival.thirst, 80.0), "water restores thirst")
+	survival.free()
 
 func _test_quest_progression() -> void:
 	var quests := QuestService.new()
@@ -128,3 +130,11 @@ func _test_save_contract() -> void:
 	_expect(not SaveContract.validate_payload({"player": valid_player, "buildings": [{"type": "campfire", "position": [50.0, 0.5, 0.0]}]}), "save contract rejects out-of-bounds building positions")
 	_expect(not SaveContract.validate_payload({"player": valid_player, "enemies": [{"id": "enemy_01", "position": [0.0, 1.0, 0.0], "health": 46.0}]}), "save contract rejects enemy health above maximum")
 	_expect(not SaveContract.validate_payload({"player": valid_player, "enemies": []}), "save contract rejects missing current-world enemy records")
+
+
+func _test_resource_snapshot_contract() -> void:
+	var expected_keys: Array[String] = ["resource_00", "resource_01"]
+	_expect(SaveContract.validate_resource_snapshot({"resource_00": 3, "resource_01": 0}, expected_keys), "resource snapshot accepts exact current-world registry")
+	_expect(not SaveContract.validate_resource_snapshot({"resource_00": 3}, expected_keys), "resource snapshot rejects missing world entities")
+	_expect(not SaveContract.validate_resource_snapshot({"resource_00": 3, "resource_01": 0, "resource_99": 1}, expected_keys), "resource snapshot rejects unknown world entities")
+	_expect(not SaveContract.validate_resource_snapshot({"resource_00": 21, "resource_01": 0}, expected_keys), "resource snapshot rejects out-of-range yield counts")

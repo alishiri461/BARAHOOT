@@ -4,14 +4,14 @@
 |---|---|---|---|
 | Composition root | Runtime lifecycle and dependency wiring | Create world/player/building service/HUD; coordinate save/load | Domain calculations or HUD internals |
 | Item catalog | Stable item IDs, category and stack limits | Static lookup by item ID | Inventory quantities or UI labels |
-| Player | Input, movement, camera, interaction dispatch, equipment state and player snapshot | Movement, equipment and player-facing commands | Save file IO, HUD construction, recipe definitions |
+| Player | Input, movement, camera, interaction dispatch, equipment state and player snapshot | Movement, gathering, crafting, consumption, building commands and player snapshot | Save file IO, HUD construction, recipe definitions |
 | Combat / AI | Enemy health, perception state, attack timing | Damage receiver and defeated signal | Player input, inventory and HUD |
 | Survival | Health/hunger/thirst simulation | Stat signals, damage, restore and snapshot | HUD layout, inventory or persistence |
 | Inventory | Item quantities, capacity and atomic inventory transactions | Add/remove/query/restore/apply_transaction | Recipes, UI or save files |
 | Crafting | Recipe definitions, validation and progression unlock gates | is_recipe_unlocked/can_craft/craft + crafted signal | File IO and UI nodes |
 | Progression | Objective definitions, event-driven counters and current objective | Record gather/craft/defeat/build, snapshot and restore | Inventory mutation, UI nodes or save-file IO |
 | World clock | Elapsed in-game seconds and day/time projection | Snapshot, restore and time_changed signal | Real-world clock mutation or lighting/weather simulation |
-| Building | Placement validation, campfire construction, dismantling and snapshots | place_campfire/dismantle/get_snapshot/restore_snapshot | Inventory policy, save-file IO and HUD construction |
+| Building | Placement validation, campfire construction, dismantling and snapshots | place_campfire/dismantle/get_snapshot/restore_snapshot | Save-file IO and HUD construction; currently receives inventory for kit consumption |
 | World | Resource nodes, world spawning and stable entity registry | Interactable contract and world composition | HUD widgets |
 | Presentation | Display state and issue player commands | HUD controls/signals | Authoritative gameplay state |
 | Save | Schema validation, serialization, backup and recovery | save_game/load_game | Gameplay decisions or scene construction |
@@ -29,7 +29,7 @@
 - Progression consumes explicit gather/craft/defeat/build events, controls recipe unlocks and persists bounded counters and current step.
 - WorldClock advances only while the scene tree is running and persists elapsed game seconds.
 - Pause UI runs in always-process mode; gameplay simulation remains pausable.
-- Save data is untrusted input. Validate schema, types, ranges, item IDs, resource counts and building transforms before applying it.
+- Save data is untrusted input. Validate schema, types, ranges, item IDs, resource counts, building transforms, progression and enemy state before applying it.\n- When a save includes resource depletion, its resource-key set must match the active world registry exactly; unknown, missing or duplicate runtime identities are rejected before player state is changed.
 - UI state is derived from domain state and refreshed through signals/snapshots.
 
 ## Cross-module communication
@@ -39,3 +39,18 @@ Use direct typed references for local composition and signals for state notifica
 ## Persistence contract
 
 Save schema v1 stores player position, yaw, camera pitch, inventory, survival stats, resource depletion and optional campfire transforms, optional world_time/progression and optional enemy position/health snapshots. Older schema-v1 saves without the buildings field remain compatible. Unknown item IDs, invalid numeric values, malformed vectors, out-of-range resource counts, invalid progression/enemy state, unsupported building types and out-of-bounds building positions are rejected. The save manager retains a backup of a previously validated primary save. The file replacement sequence is recoverable but is not guaranteed to be atomic on every filesystem.
+
+
+## Architecture review — 2026-12-31
+
+Keep the Modular Monolith. The product is single-player/offline and has no independent service scaling or deployment boundary. Microservices, a remote backend or a global event bus would add complexity without satisfying a current requirement.
+
+Current high-priority architecture debt:
+1. PlayerController combines movement, camera, interaction, crafting, consumption, equipment and building commands. Extract PlayerMotor, InteractionController and PlayerInventoryCommands after runtime QA baseline.
+2. BuildingService combines placement policy, physics overlap checks, inventory consumption and campfire node construction. Before adding more building types, introduce BuildingDefinition resources, a placement validator, an inventory transaction boundary and a scene factory.
+3. Enemy save contract is hard-coded to one enemy ID. Generalize to unique stable IDs and archetype versions before adding enemy spawning.
+4. Save restore is not a general two-phase transaction. Current payload validation plus world-resource preflight prevents the known stale-resource partial-restore path; add prepare/commit restore before introducing more persistent modules.
+5. Domain tests do not cover SaveManager filesystem recovery, scene interactions, physics placement or lifecycle.
+6. Prop-aware navigation, placement preview, building refunds, final art/animation, Android lifecycle/performance and release validation remain open.
+
+The architecture aligns with Godot's guidance to keep scenes focused, use dependency injection for external context, and use signals for notifications rather than broad global coupling. See the Godot 4.7 best-practices references linked in the review summary.

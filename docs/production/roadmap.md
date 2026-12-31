@@ -11,7 +11,7 @@
 - [x] Strengthen save schema and resource validation
 - [x] Preserve last-known-good backup when primary save is valid
 - [x] Add dependency-free domain regression test entry point
-- [ ] Execute Godot 4.7.2 headless parse and domain tests
+- [x] Add Godot 4.7.2 headless parse and main-scene smoke CI; clean domain/leak result still pending
 - [ ] Execute Windows and Android runtime QA
 
 ## MVP gameplay implementation

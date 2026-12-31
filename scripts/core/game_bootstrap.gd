@@ -138,12 +138,26 @@ func _try_load_game() -> void:
 	if SaveManager.has_save():
 		_load_game()
 
+func _validate_resource_snapshot(saved_resources: Variant) -> bool:
+	var expected_keys: Array[String] = []
+	for node in get_tree().get_nodes_in_group("save_resources"):
+		if not is_instance_valid(node) or not node is ResourceNode:
+			continue
+		if node.resource_key.is_empty() or expected_keys.has(node.resource_key):
+			return false
+		expected_keys.append(node.resource_key)
+	return SaveContract.validate_resource_snapshot(saved_resources, expected_keys)
+
 func _load_game() -> void:
 	var result := SaveManager.load_game()
 	if not result.get("ok", false):
 		_hud.show_message("NO VALID SAVE FOUND")
 		return
 	var payload: Dictionary = result["payload"]
+	# Validate world-dependent identities before mutating any live session state.
+	if payload.has("resources") and not _validate_resource_snapshot(payload["resources"]):
+		_hud.show_message("SAVE REJECTED — resource registry mismatch.")
+		return
 	if not _player.restore_save_snapshot(payload["player"]):
 		_hud.show_message("SAVE REJECTED — invalid player state.")
 		return

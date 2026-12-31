@@ -29,6 +29,8 @@ BARAHOOT is an offline, single-player Godot application implemented as a modular
 ```text
 main.tscn
   └─ GameBootstrap (composition root)
+      ├─ WorldClock
+      ├─ QuestService (session-owned)
       ├─ WorldBuilder
       │   ├─ ResourceNode*
       │   ├─ EnemyController*
@@ -37,6 +39,7 @@ main.tscn
       │   ├─ SurvivalComponent
       │   ├─ InventoryService
       │   └─ CraftingService -> InventoryService
+      ├─ BuildingService
       └─ GameHUD -> observes PlayerController services
       SaveManager (autoload / infrastructure)
 ```
@@ -84,8 +87,18 @@ The target is a mid-range Android device using GL Compatibility. This is a targe
 ## Known non-goals / remaining work
 
 - No multiplayer or server authority.
-- No final character animation, equipment presentation or building placement.
-- No navigation mesh/pathfinding yet; current enemy uses direct pursuit and can be blocked by geometry.
-- No Android touch movement/action overlay yet.
-- No audio, localization pipeline or final asset streaming strategy.
+- Final character animation/equipment presentation and expanded building placement are not implemented.
+- NavigationAgent3D follows an initial flat navigation polygon; props/buildings are not carved out and obstacle avoidance is incomplete.
+- Touch controls are implemented in scripts/ui; Android physical-device QA remains pending.
+- Audio, localization pipeline and final asset streaming strategy remain open.
 - No runtime qualification is implied by code review or repository changes.
+
+
+## Architecture review update — 2026-12-31
+
+The current code also has these explicit limitations:
+- PlayerController is a gameplay facade but still combines movement, camera, interaction, crafting, consumables, equipment and building commands. Extract these responsibilities after a stable runtime QA baseline.
+- BuildingService currently combines placement policy, physics overlap queries, inventory kit consumption and campfire node construction. Split definitions, validation, inventory transaction and scene factory before adding walls/storage.
+- Enemy persistence currently assumes exactly one authored enemy with ID enemy_01. Replace this with a stable-ID collection contract before scaling enemy spawning.
+- Session restore is schema-validated and now preflights saved resource IDs against the active world registry, but it is not a general prepare/commit rollback transaction.
+- Domain tests do not yet cover filesystem failure recovery, full scene interactions, physics placement or Android lifecycle.

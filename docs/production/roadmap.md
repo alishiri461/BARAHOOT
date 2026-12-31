@@ -25,14 +25,15 @@
 - [x] Death overlay and explicit clean-run restart flow
 - [x] NavigationAgent3D path-following integration with direct-pursuit fallback
 - [x] Initial food/water resource gathering and consumption loop
+- [x] Limited campfire placement, overlap validation and transform persistence
 - [ ] Prop-aware NavigationMesh baking and obstacle avoidance
 - [ ] Equipment state and visible held-tool presentation
-- [ ] Limited base-building placement, validation and persistence
+- [ ] Expanded base-building pieces, placement previews and dismantling
 - [ ] Progression and unlock loop
 - [ ] Final character, animation, environment art, audio and localization
 - [ ] Android lifecycle validation and device performance qualification
 - [ ] Release signing, export presets and release checklist
 
-The initial navigation polygon covers the flat open-world play area. It does not yet carve resource props or other obstacles out of the navigation mesh. Enemy path following is therefore an incremental improvement, not obstacle-aware navigation qualification.
+The initial navigation polygon covers the flat open-world play area. It does not yet carve resource props or other obstacles out of the navigation mesh. Campfire is the only implemented building type and is a functional placeholder, not a complete base-building system.
 
 No phase is production-qualified based only on code presence. Runtime evidence must include engine/build, device, steps, logs, screenshots/video where relevant and regression results.

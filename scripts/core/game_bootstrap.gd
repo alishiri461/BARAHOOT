@@ -78,10 +78,11 @@ func _load_game() -> void:
 	var saved_resources: Dictionary = payload.get("resources", {})
 	for node in get_tree().get_nodes_in_group("save_resources"):
 		if is_instance_valid(node) and node is ResourceNode and saved_resources.has(node.resource_key):
-			node.remaining_yields = clampi(int(saved_resources[node.resource_key]), 0, 20)
-			if node.remaining_yields == 0:
-				node.queue_free()
-	if not _buildings.restore_snapshot(payload.get("buildings", [])):
+			if not node.restore_remaining_yields(clampi(int(saved_resources[node.resource_key]), 0, 20)):
+				_hud.show_message("SAVE REJECTED — invalid resource state.")
+				return
+	var saved_buildings: Array = payload.get("buildings", [])
+	if not _buildings.restore_snapshot(saved_buildings):
 		_hud.show_message("SAVE REJECTED — invalid building state.")
 		return
 	_hud.refresh_from_player()

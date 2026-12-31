@@ -15,6 +15,8 @@ func _ready() -> void:
 		set_physics_process(false)
 	if resource_key.is_empty():
 		push_error("ResourceNode requires a stable resource_key.")
+	if remaining_yields <= 0:
+		_set_depleted()
 
 func can_interact() -> bool:
 	var item_category := ItemCatalog.category(resource_id)
@@ -26,6 +28,23 @@ func interact(_actor: Node) -> Dictionary:
 	remaining_yields -= 1
 	var result := {"ok": true, "item": resource_id, "amount": yield_amount}
 	if remaining_yields == 0:
+		_set_depleted()
 		depleted.emit(StringName(resource_id))
-		queue_free()
 	return result
+
+func restore_remaining_yields(value: int) -> bool:
+	if value < 0 or value > 20:
+		return false
+	remaining_yields = value
+	if remaining_yields == 0:
+		_set_depleted()
+	else:
+		visible = true
+		collision_layer = 1
+		collision_mask = 1
+	return true
+
+func _set_depleted() -> void:
+	visible = false
+	collision_layer = 0
+	collision_mask = 0

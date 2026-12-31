@@ -2,13 +2,14 @@
 
 | Module | Owns | Public contract | Must not own |
 |---|---|---|---|
-| Composition root | Runtime lifecycle and dependency wiring | Create world/player/HUD; coordinate save/load | Domain calculations or HUD internals |
+| Composition root | Runtime lifecycle and dependency wiring | Create world/player/building service/HUD; coordinate save/load | Domain calculations or HUD internals |
 | Item catalog | Stable item IDs, category and stack limits | Static lookup by item ID | Inventory quantities or UI labels |
 | Player | Input, movement, camera, interaction dispatch and player snapshot | Movement and player-facing commands | Save file IO, HUD construction, recipe definitions |
 | Combat / AI | Enemy health, perception state, attack timing | Damage receiver and defeated signal | Player input, inventory and HUD |
 | Survival | Health/hunger/thirst simulation | Stat signals, damage, restore and snapshot | HUD layout, inventory or persistence |
 | Inventory | Item quantities, capacity and atomic inventory transactions | Add/remove/query/restore/apply_transaction | Recipes, UI or save files |
 | Crafting | Recipe definitions and validation | can_craft/craft + crafted signal | File IO and UI nodes |
+| Building | Placement validation, campfire construction and building snapshots | place_campfire/get_snapshot/restore_snapshot | Inventory policy, save-file IO and HUD construction |
 | World | Resource nodes, world spawning and stable entity registry | Interactable contract and world composition | HUD widgets |
 | Presentation | Display state and issue player commands | HUD controls/signals | Authoritative gameplay state |
 | Save | Schema validation, serialization, backup and recovery | save_game/load_game | Gameplay decisions or scene construction |
@@ -19,9 +20,10 @@
 - Each item has one bounded stack; inventory supports at most 24 distinct item stacks.
 - Inventory mutations reject zero/negative quantities and never partially apply a transaction.
 - Crafting validates ingredients and resulting output capacity before committing.
-- A resource node cannot yield after depletion and must have a stable resource key.
+- A resource node cannot yield after depletion and must have a stable resource key; depleted nodes remain registered so zero-yield state is persisted.
 - Survival values remain finite and within 0..100.
-- Save data is untrusted input. Validate schema, types, ranges and identifiers before applying it.
+- Building placement is bounded to the current flat world, rejects occupied positions and consumes one campfire kit only after placement validation.
+- Save data is untrusted input. Validate schema, types, ranges, item IDs, resource counts and building transforms before applying it.
 - UI state is derived from domain state and refreshed through signals/snapshots.
 
 ## Cross-module communication
@@ -30,4 +32,4 @@ Use direct typed references for local composition and signals for state notifica
 
 ## Persistence contract
 
-Save schema v1 stores player position, yaw, camera pitch, inventory, survival stats and resource depletion. Missing optional yaw/pitch fields default to zero for compatibility. Unknown item IDs, invalid numeric values, malformed vectors and out-of-range resource counts are rejected. The save manager retains a backup of a previously validated primary save. The file replacement sequence is recoverable but is not guaranteed to be atomic on every filesystem.
+Save schema v1 stores player position, yaw, camera pitch, inventory, survival stats, resource depletion and an optional array of campfire transforms. Older schema-v1 saves without the buildings field remain compatible. Unknown item IDs, invalid numeric values, malformed vectors, out-of-range resource counts, unsupported building types and out-of-bounds building positions are rejected. The save manager retains a backup of a previously validated primary save. The file replacement sequence is recoverable but is not guaranteed to be atomic on every filesystem.

@@ -65,8 +65,11 @@ func _test_survival_consumables() -> void:
 
 func _test_save_contract() -> void:
 	var valid_player := {"position": [0.0, 1.0, -2.0], "rotation_y": 0.5, "camera_pitch": -0.2, "inventory": {"wood": 4, "bandage": 1, "dried_dates": 2, "water_flask": 1}, "survival": {"health": 75.0, "hunger": 90.0, "thirst": 80.0}}
-	_expect(SaveContract.validate_payload({"player": valid_player, "resources": {"resource_01": 3}}), "save contract accepts valid payload")
+	var valid_buildings := [{"type": "campfire", "position": [3.0, 0.5, -4.0], "rotation_y": 0.3}]
+	_expect(SaveContract.validate_payload({"player": valid_player, "resources": {"resource_01": 3}, "buildings": valid_buildings}), "save contract accepts valid player, resources and buildings")
 	var invalid_player := valid_player.duplicate(true)
 	invalid_player["position"][0] = INF
 	_expect(not SaveContract.validate_payload({"player": invalid_player}), "save contract rejects non-finite transforms")
 	_expect(not SaveContract.validate_payload({"player": valid_player, "resources": {"resource_01": -1}}), "save contract rejects invalid resource depletion")
+	_expect(not SaveContract.validate_payload({"player": valid_player, "buildings": [{"type": "unknown", "position": [0.0, 0.5, 0.0]}]}), "save contract rejects unknown building types")
+	_expect(not SaveContract.validate_payload({"player": valid_player, "buildings": [{"type": "campfire", "position": [50.0, 0.5, 0.0]}]}), "save contract rejects out-of-bounds building positions")

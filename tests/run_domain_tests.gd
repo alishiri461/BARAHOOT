@@ -175,7 +175,6 @@ func _test_save_manager_filesystem() -> void:
 	_expect(recovered.get("ok", false) and recovered.get("recovered", false) and is_equal_approx(float(recovered["payload"]["player"]["survival"]["health"]), 80.0), "save manager recovers corrupt primary from last known-good backup")
 	_expect(SaveManager.clear_save() and not SaveManager.has_save(), "save manager clears primary and backup files")
 	SaveManager.storage_directory = previous_directory
-	SaveManager.clear_save()
 
 func _test_resource_snapshot_contract() -> void:
 	var expected_keys: Array[String] = ["resource_00", "resource_01"]

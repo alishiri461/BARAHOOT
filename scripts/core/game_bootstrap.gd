@@ -51,10 +51,9 @@ func _ready() -> void:
 	_hud.restart_requested.connect(_start_new_run)
 	_hud.pause_requested.connect(_toggle_pause)
 	_world_clock.time_changed.connect(_hud.update_world_time)
-	_quests.objective_changed.connect(_hud.update_objective)
+	_quests.progression_changed.connect(_on_progression_changed)
 	_hud.update_world_time(_world_clock.elapsed_seconds, 1, 8, 0)
-	var objective: Dictionary = _quests.get_current_objective()
-	_hud.update_objective(0, String(objective["title"]), false)
+	_update_objective_hud()
 	_try_load_game()
 	print("BARAHOOT session initialized. Runtime qualification remains pending.")
 
@@ -65,6 +64,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		_load_game()
 	elif event.is_action_pressed("ui_cancel") and not _player.is_dead():
 		_toggle_pause()
+
+func _on_progression_changed(_snapshot: Dictionary) -> void:
+	_update_objective_hud()
+
+func _update_objective_hud() -> void:
+	var objective: Dictionary = _quests.get_current_objective()
+	_hud.update_objective(
+		int(_quests.get_snapshot()["current_index"]),
+		String(objective["title"]),
+		bool(objective["completed"]),
+		int(objective["progress"]),
+		int(objective["target"])
+	)
 
 func _on_crafted(recipe_id: StringName, _output_item_id: StringName, _amount: int) -> void:
 	_quests.record_craft(String(recipe_id))
@@ -153,8 +165,7 @@ func _load_game() -> void:
 		_hud.show_message("SAVE REJECTED — invalid enemy state.")
 		return
 	_hud.refresh_from_player()
-	var objective := _quests.get_current_objective()
-	_hud.update_objective(_quests.get_snapshot()["current_index"], String(objective["title"]), bool(objective["completed"]))
+	_update_objective_hud()
 	_hud.show_message("SAVE RECOVERED" if result.get("recovered", false) else "GAME LOADED")
 
 func _start_new_run() -> void:

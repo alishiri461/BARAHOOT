@@ -40,9 +40,10 @@ func show_message(message: String) -> void:
 	if _message_label != null:
 		_message_label.text = message
 
-func update_objective(_index: int, title: String, completed: bool) -> void:
+func update_objective(_index: int, title: String, completed: bool, progress: int = 0, target: int = 0) -> void:
 	if _objective_label != null:
-		_objective_label.text = "OBJECTIVE  " + ("COMPLETE — " if completed else "") + title
+		var progress_text := " (%d/%d)" % [mini(progress, target), target] if target > 1 and not completed else ""
+		_objective_label.text = "OBJECTIVE  " + ("COMPLETE — " if completed else "") + title + progress_text
 
 func update_world_time(_elapsed: float, day_number: int, hour: int, minute: int) -> void:
 	if _clock_label != null:

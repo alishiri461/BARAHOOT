@@ -74,8 +74,20 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 	for key in completed:
 		if not key is String or not ["craft_axe", "defeat_enemy", "build_campfire"].has(String(key)) or not completed[key] is bool:
 			return false
-	_counts = {"wood": int(counts.get("wood", 0)), "stone": int(counts.get("stone", 0))}
-	_completed = completed.duplicate(true)
+	var candidate_counts := {"wood": int(counts.get("wood", 0)), "stone": int(counts.get("stone", 0))}
+	var candidate_completed: Dictionary = completed.duplicate(true)
+	if index >= 1 and int(candidate_counts["wood"]) < 5:
+		return false
+	if index >= 2 and int(candidate_counts["stone"]) < 3:
+		return false
+	if index >= 3 and not bool(candidate_completed.get("craft_axe", false)):
+		return false
+	if index >= 4 and not bool(candidate_completed.get("defeat_enemy", false)):
+		return false
+	if index >= 5 and not bool(candidate_completed.get("build_campfire", false)):
+		return false
+	_counts = candidate_counts
+	_completed = candidate_completed
 	_current_index = index
 	return true
 
@@ -95,4 +107,4 @@ func _advance_if_ready() -> void:
 	if _current_index != previous:
 		var current := get_current_objective()
 		objective_changed.emit(_current_index, String(current["title"]), is_complete())
-		progression_changed.emit(get_snapshot())
+	progression_changed.emit(get_snapshot())

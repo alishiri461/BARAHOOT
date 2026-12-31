@@ -113,6 +113,9 @@ func restore_save_snapshot(snapshot: Dictionary) -> bool:
 	if absf(restored_position.x) > 40.0 or absf(restored_position.z) > 40.0 or restored_position.y < 0.0 or restored_position.y > 10.0:
 		return false
 	global_position = restored_position
+	_target = null
+	_attack_timer = 0.0
+	_last_navigation_target = Vector3(INF, INF, INF)
 	health = restored_health
 	if health <= 0.0:
 		_set_state(EnemyState.ID.DEAD)

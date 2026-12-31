@@ -87,7 +87,7 @@ func _update_move(position: Vector2) -> void:
 	var center := JOYSTICK_CENTER * viewport_size
 	var radius := minf(viewport_size.x, viewport_size.y) * JOYSTICK_RADIUS
 	var displacement := (position - center) / maxf(radius, 1.0)
-	_move_vector = Vector2(displacement.x, -displacement.y).limit_length(1.0)
+	_move_vector = displacement.limit_length(1.0)
 	queue_redraw()
 
 func _button_radius() -> float:

@@ -90,7 +90,7 @@ static func validate_payload(payload: Variant) -> bool:
 		if not payload["progression"] is Dictionary or not quest_candidate.restore_snapshot(payload["progression"]):
 			return false
 	if payload.has("enemies"):
-		if not payload["enemies"] is Array or payload["enemies"].size() > 32:
+		if not payload["enemies"] is Array or payload["enemies"].size() != 1:
 			return false
 		var enemy_ids: Array[String] = []
 		for enemy in payload["enemies"]:
@@ -99,7 +99,7 @@ static func validate_payload(payload: Variant) -> bool:
 			var enemy_id := String(enemy.get("id", ""))
 			var position_data: Variant = enemy.get("position")
 			var health_value: Variant = enemy.get("health")
-			if enemy_id.is_empty() or enemy_ids.has(enemy_id) or not position_data is Array or position_data.size() != 3 or not is_finite_number(health_value):
+			if enemy_id != "enemy_01" or enemy_ids.has(enemy_id) or not position_data is Array or position_data.size() != 3 or not is_finite_number(health_value):
 				return false
 			for component in position_data:
 				if not is_finite_number(component):

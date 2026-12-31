@@ -81,6 +81,8 @@ func _test_quest_progression() -> void:
 	var invalid := quests.get_snapshot()
 	invalid["counts"]["unknown"] = 5
 	_expect(not restored.restore_snapshot(invalid), "progression rejects unknown counter keys")
+	var inconsistent := {"current_index": 3, "counts": {"wood": 5, "stone": 3}, "completed": {}}
+	_expect(not restored.restore_snapshot(inconsistent), "progression rejects skipped objectives without completion evidence")
 
 func _test_world_clock() -> void:
 	var clock := WorldClock.new()
@@ -111,3 +113,4 @@ func _test_save_contract() -> void:
 	_expect(not SaveContract.validate_payload({"player": valid_player, "buildings": [{"type": "unknown", "position": [0.0, 0.5, 0.0]}]}), "save contract rejects unknown building types")
 	_expect(not SaveContract.validate_payload({"player": valid_player, "buildings": [{"type": "campfire", "position": [50.0, 0.5, 0.0]}]}), "save contract rejects out-of-bounds building positions")
 	_expect(not SaveContract.validate_payload({"player": valid_player, "enemies": [{"id": "enemy_01", "position": [0.0, 1.0, 0.0], "health": 46.0}]}), "save contract rejects enemy health above maximum")
+	_expect(not SaveContract.validate_payload({"player": valid_player, "enemies": []}), "save contract rejects missing current-world enemy records")

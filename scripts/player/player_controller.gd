@@ -1,3 +1,4 @@
+class_name PlayerController
 extends CharacterBody3D
 signal inventory_changed(snapshot: Dictionary)
 signal player_died
@@ -74,14 +75,13 @@ func _craft(recipe_id: String) -> void:
 		push_warning("Cannot craft recipe: " + recipe_id)
 
 func _interact() -> void:
-	var target := _get_aim_target()
-	if target == null or not target.has_method("interact"):
+	var target_node := _get_aim_target()
+	if target_node == null or not target_node.has_method("interact"):
 		return
-	# Check capacity before consuming a world resource.
-	if target is ResourceNode and not inventory.can_add_item(target.resource_id, target.yield_amount):
+	if target_node is ResourceNode and not inventory.can_add_item(target_node.resource_id, target_node.yield_amount):
 		push_warning("Inventory full or stack limit reached.")
 		return
-	var result: Dictionary = target.interact(self)
+	var result: Dictionary = target_node.interact(self)
 	if result.get("ok", false):
 		if inventory.add_item(String(result.get("item", "")), int(result.get("amount", 1))):
 			inventory_changed.emit(inventory.get_snapshot())
@@ -90,9 +90,9 @@ func _attack() -> void:
 	if _attack_cooldown > 0.0:
 		return
 	_attack_cooldown = 0.55
-	var target := _get_aim_target()
-	if target != null and target.is_in_group("enemies") and target.has_method("receive_damage"):
-		target.receive_damage(melee_damage)
+	var target_node := _get_aim_target()
+	if target_node != null and target_node.is_in_group("enemies") and target_node.has_method("receive_damage"):
+		target_node.receive_damage(melee_damage)
 
 func _get_aim_target() -> Node3D:
 	var camera := get_viewport().get_camera_3d()

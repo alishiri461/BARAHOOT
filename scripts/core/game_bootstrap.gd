@@ -1,14 +1,12 @@
 extends Node3D
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
-const ENEMY_SCRIPT := preload("res://scripts/ai/enemy_controller.gd")
-const RESOURCE_SCRIPT := preload("res://scripts/world/resource_node.gd")
-var _player: CharacterBody3D
+var _player: PlayerController
 var _status_label: Label
 var _inventory_label: Label
 
 func _ready() -> void:
 	_create_world_props()
-	_player = PLAYER_SCENE.instantiate()
+	_player = PLAYER_SCENE.instantiate() as PlayerController
 	_player.position = Vector3(0.0, 1.1, 0.0)
 	add_child(_player)
 	_player.inventory_changed.connect(_on_inventory_changed)

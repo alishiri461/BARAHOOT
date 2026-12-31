@@ -25,8 +25,9 @@ Keep the Modular Monolith. The game is single-player/offline, runs as one Godot 
 | P2 | Player/enemy/building visuals are primitive placeholders | Not production presentation | Open |
 | P2 | Android lifecycle, sustained frame time, memory and touch interaction are unmeasured | Platform readiness unknown | Open |
 | P2 | Architecture docs were stale relative to implemented touch/building/progression/time systems | Reviewers could make incorrect decisions from docs | Updated in this branch |
+| P0 | JSON integer tokens decode as floating-point values, while inventory/progression/resource validators required int | Valid saves could be rejected during load and backup rotation | Fixed with NumericValidation integral-number guards and normalization to int on restore |
 
-| P0 | JSON integer tokens decode as floating-point values, while inventory/progression/resource validators required int | Valid saves could be rejected during load and backup rotation | Fixed with NumericValidation integral-number guards and normalization to int on restore |## Changes in this review
+## Changes in this review
 
 - Added exact resource-key validation against the active world registry.
 - Added full read-only load preflight for world-dependent resources, buildings, clock, progression and enemy IDs before changing player/session state.
@@ -43,7 +44,7 @@ Keep the Modular Monolith. The game is single-player/offline, runs as one Godot 
 ## Remaining work — ordered
 
 ### P0: correctness and qualification
-- <badge color="success">Verified</badge> Godot 4.7.2 CI passed import/parse, main-scene smoke and 65 domain/integration assertions with zero failures and no leak warnings on commit f6c95c7.
+- **Verified:** Godot 4.7.2 CI passed import/parse, main-scene smoke and 65 domain/integration assertions with zero failures and no leak warnings on commit f6c95c7.
 - Add injected temp-write/rename failure tests and prove failed session preflight leaves every live subsystem unchanged.
 - Complete a strict rollback/prepare-commit protocol before introducing additional persistent subsystems.
 - Execute Windows GUI QA and physical Android export/device QA with evidence.

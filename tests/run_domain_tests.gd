@@ -1,5 +1,7 @@
 extends SceneTree
 ## Lightweight dependency-free domain regression suite.
+const SAVE_MANAGER_SCRIPT := preload("res://scripts/save/save_manager.gd")
+
 var _passed := 0
 var _failed := 0
 
@@ -150,9 +152,11 @@ func _test_save_contract() -> void:
 
 
 func _test_save_manager_filesystem() -> void:
-	var previous_directory := SaveManager.storage_directory
-	SaveManager.storage_directory = "user://barahoot_test_saves"
-	_expect(SaveManager.clear_save(), "save manager clears the isolated test slot before running")
+	var save_manager := SAVE_MANAGER_SCRIPT.new() as Node
+	root.add_child(save_manager)
+	var previous_directory := String(save_manager.get("storage_directory"))
+	save_manager.set("storage_directory", "user://barahoot_test_saves")
+	_expect(bool(save_manager.call("clear_save")), "save manager clears the isolated test slot before running")
 	var first_payload := {
 		"player": {
 			"position": [0.0, 1.0, 0.0],
@@ -162,19 +166,21 @@ func _test_save_manager_filesystem() -> void:
 	}
 	var second_payload: Dictionary = first_payload.duplicate(true)
 	second_payload["player"]["survival"]["health"] = 60.0
-	_expect(SaveManager.save_game(first_payload), "save manager writes a valid primary save")
-	_expect(SaveManager.save_game(second_payload), "save manager replaces primary while preserving last known-good backup")
-	var latest := SaveManager.load_game()
+	_expect(bool(save_manager.call("save_game", first_payload)), "save manager writes a valid primary save")
+	_expect(bool(save_manager.call("save_game", second_payload)), "save manager replaces primary while preserving last known-good backup")
+	var latest: Dictionary = save_manager.call("load_game")
 	_expect(latest.get("ok", false) and not latest.get("recovered", true) and is_equal_approx(float(latest["payload"]["player"]["survival"]["health"]), 60.0), "save manager loads a valid primary save")
-	var primary_file := FileAccess.open(SaveManager.storage_directory.path_join("slot_01.json"), FileAccess.WRITE)
+	var test_directory := String(save_manager.get("storage_directory"))
+	var primary_file := FileAccess.open(test_directory.path_join("slot_01.json"), FileAccess.WRITE)
 	_expect(primary_file != null, "save manager test can corrupt the isolated primary file")
 	if primary_file != null:
 		primary_file.store_string("{ invalid json")
 		primary_file.close()
-	var recovered := SaveManager.load_game()
+	var recovered: Dictionary = save_manager.call("load_game")
 	_expect(recovered.get("ok", false) and recovered.get("recovered", false) and is_equal_approx(float(recovered["payload"]["player"]["survival"]["health"]), 80.0), "save manager recovers corrupt primary from last known-good backup")
-	_expect(SaveManager.clear_save() and not SaveManager.has_save(), "save manager clears primary and backup files")
-	SaveManager.storage_directory = previous_directory
+	_expect(bool(save_manager.call("clear_save")) and not bool(save_manager.call("has_save")), "save manager clears primary and backup files")
+	save_manager.set("storage_directory", previous_directory)
+	save_manager.free()
 
 func _test_resource_snapshot_contract() -> void:
 	var expected_keys: Array[String] = ["resource_00", "resource_01"]

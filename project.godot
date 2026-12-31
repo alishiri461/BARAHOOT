@@ -24,3 +24,6 @@ sprint={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":4194325
 jump={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":32)]}
 interact={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":69)]}
 attack={"deadzone":0.2,"events":[Object(InputEventMouseButton,"button_index":1)]}
+craft_axe={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":49)]}
+craft_campfire={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":50)]}
+craft_bandage={"deadzone":0.2,"events":[Object(InputEventKey,"physical_keycode":51)]}

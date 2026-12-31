@@ -55,21 +55,36 @@ func _physics_process(delta: float) -> void:
 		_interact()
 	if Input.is_action_just_pressed("attack"):
 		_attack()
+	if Input.is_action_just_pressed("craft_axe"):
+		_craft("stone_axe")
+	if Input.is_action_just_pressed("craft_campfire"):
+		_craft("campfire")
+	if Input.is_action_just_pressed("craft_bandage"):
+		_craft("bandage")
 	move_and_slide()
 
 func receive_damage(amount: float) -> void:
 	if survival != null:
 		survival.apply_damage(amount)
 
+func _craft(recipe_id: String) -> void:
+	if crafting.craft(recipe_id):
+		inventory_changed.emit(inventory.get_snapshot())
+	else:
+		push_warning("Cannot craft recipe: " + recipe_id)
+
 func _interact() -> void:
 	var target := _get_aim_target()
-	if target != null and target.has_method("interact"):
-		var result: Dictionary = target.interact(self)
-		if result.get("ok", false):
-			if inventory.add_item(String(result.get("item", "")), int(result.get("amount", 1))):
-				inventory_changed.emit(inventory.get_snapshot())
-			else:
-				push_warning("Inventory full or stack limit reached.")
+	if target == null or not target.has_method("interact"):
+		return
+	# Check capacity before consuming a world resource.
+	if target is ResourceNode and not inventory.can_add_item(target.resource_id, target.yield_amount):
+		push_warning("Inventory full or stack limit reached.")
+		return
+	var result: Dictionary = target.interact(self)
+	if result.get("ok", false):
+		if inventory.add_item(String(result.get("item", "")), int(result.get("amount", 1))):
+			inventory_changed.emit(inventory.get_snapshot())
 
 func _attack() -> void:
 	if _attack_cooldown > 0.0:

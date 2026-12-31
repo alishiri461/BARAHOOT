@@ -33,8 +33,7 @@ func _create_world_props() -> void:
 		_create_resource(pos, ["wood", "stone", "fiber"][i % 3], i % 3)
 
 func _create_resource(pos: Vector3, item_id: String, kind: int) -> void:
-	var node := StaticBody3D.new()
-	node.set_script(RESOURCE_SCRIPT)
+	var node := ResourceNode.new()
 	node.resource_id = item_id
 	node.position = pos
 	node.add_to_group("interactables")
@@ -71,8 +70,7 @@ func _create_resource(pos: Vector3, item_id: String, kind: int) -> void:
 	add_child(node)
 
 func _create_enemy(pos: Vector3) -> void:
-	var enemy := CharacterBody3D.new()
-	enemy.set_script(ENEMY_SCRIPT)
+	var enemy := EnemyController.new()
 	enemy.position = pos
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -98,7 +96,7 @@ func _create_hud() -> void:
 	add_child(layer)
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18, 18)
-	panel.custom_minimum_size = Vector2(480, 90)
+	panel.custom_minimum_size = Vector2(560, 110)
 	layer.add_child(panel)
 	var column := VBoxContainer.new()
 	panel.add_child(column)
@@ -108,7 +106,7 @@ func _create_hud() -> void:
 	_inventory_label.text = "WASD Move | Shift Sprint | E Gather | LMB Attack | Esc Mouse"
 	column.add_child(_inventory_label)
 	var help := Label.new()
-	help.text = "Crafting recipes: Stone Axe (3 wood + 2 stone), Campfire Kit (5 wood + 4 stone), Bandage (3 fiber)."
+	help.text = "Craft: 1 Axe (3 wood+2 stone) | 2 Campfire (5 wood+4 stone) | 3 Bandage (3 fiber)"
 	column.add_child(help)
 
 func _on_inventory_changed(snapshot: Dictionary) -> void:

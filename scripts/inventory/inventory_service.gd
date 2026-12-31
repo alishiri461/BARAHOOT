@@ -4,16 +4,19 @@ const MAX_SLOTS := 24
 const MAX_STACK := 99
 var _stacks: Dictionary = {}
 
+func can_add_item(item_id: String, amount: int = 1) -> bool:
+	if item_id.is_empty() or amount <= 0:
+		return false
+	var current := int(_stacks.get(item_id, 0))
+	return current + amount <= MAX_STACK and (current > 0 or _stacks.size() < MAX_SLOTS)
+
 func has_item(item_id: String, amount: int = 1) -> bool:
 	return amount > 0 and int(_stacks.get(item_id, 0)) >= amount
 
 func add_item(item_id: String, amount: int) -> bool:
-	if item_id.is_empty() or amount <= 0:
+	if not can_add_item(item_id, amount):
 		return false
-	var current := int(_stacks.get(item_id, 0))
-	if current + amount > MAX_STACK or (current == 0 and _stacks.size() >= MAX_SLOTS):
-		return false
-	_stacks[item_id] = current + amount
+	_stacks[item_id] = int(_stacks.get(item_id, 0)) + amount
 	return true
 
 func remove_item(item_id: String, amount: int) -> bool:

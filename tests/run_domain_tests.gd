@@ -10,6 +10,7 @@ func _run() -> void:
 	_test_inventory_validation()
 	_test_inventory_transaction_rollback()
 	_test_crafting()
+	_test_survival_consumables()
 	_test_save_contract()
 	print("BARAHOOT DOMAIN TESTS: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -29,6 +30,8 @@ func _test_inventory_validation() -> void:
 	_expect(not inventory.add_item("unknown_item", 1), "inventory rejects unknown item IDs")
 	_expect(not inventory.restore({"wood": 1.5}), "restore rejects fractional stack counts")
 	_expect(not inventory.restore({"unknown_item": 1}), "restore rejects unknown item IDs")
+	_expect(inventory.add_item("dried_dates", 2), "inventory accepts dried dates consumables")
+	_expect(inventory.add_item("water_flask", 2), "inventory accepts water flask consumables")
 
 func _test_inventory_transaction_rollback() -> void:
 	var inventory := InventoryService.new()
@@ -52,8 +55,16 @@ func _test_crafting() -> void:
 	_expect(inventory.get_amount("wood") == 0 and inventory.get_amount("stone") == 0, "craft consumes exact ingredients")
 	_expect(not crafting.craft("stone_axe"), "craft rejects duplicate without materials")
 
+func _test_survival_consumables() -> void:
+	var survival := SurvivalComponent.new()
+	_expect(survival.restore_snapshot({"health": 80.0, "hunger": 40.0, "thirst": 30.0}), "survival restores a valid state")
+	survival.consume_food(35.0, 5.0)
+	_expect(is_equal_approx(survival.hunger, 75.0) and is_equal_approx(survival.thirst, 35.0), "food restores hunger and hydration")
+	survival.consume_food(0.0, 45.0)
+	_expect(is_equal_approx(survival.thirst, 80.0), "water restores thirst")
+
 func _test_save_contract() -> void:
-	var valid_player := {"position": [0.0, 1.0, -2.0], "rotation_y": 0.5, "camera_pitch": -0.2, "inventory": {"wood": 4, "bandage": 1}, "survival": {"health": 75.0, "hunger": 90.0, "thirst": 80.0}}
+	var valid_player := {"position": [0.0, 1.0, -2.0], "rotation_y": 0.5, "camera_pitch": -0.2, "inventory": {"wood": 4, "bandage": 1, "dried_dates": 2, "water_flask": 1}, "survival": {"health": 75.0, "hunger": 90.0, "thirst": 80.0}}
 	_expect(SaveContract.validate_payload({"player": valid_player, "resources": {"resource_01": 3}}), "save contract accepts valid payload")
 	var invalid_player := valid_player.duplicate(true)
 	invalid_player["position"][0] = INF

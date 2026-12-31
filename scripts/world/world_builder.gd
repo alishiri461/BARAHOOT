@@ -4,7 +4,9 @@ extends Node3D
 const RESOURCE_DEFINITIONS := [
 	{"id": "wood", "kind": 0, "count": 7},
 	{"id": "stone", "kind": 1, "count": 6},
-	{"id": "fiber", "kind": 2, "count": 5}
+	{"id": "fiber", "kind": 2, "count": 5},
+	{"id": "dried_dates", "kind": 3, "count": 4},
+	{"id": "water_flask", "kind": 4, "count": 4}
 ]
 @export var world_seed := 74129
 @export var resource_inner_radius := 10.0
@@ -79,15 +81,33 @@ func _create_resource(world_position: Vector3, item_id: String, kind: int, resou
 		visual.mesh = trunk_mesh
 	elif kind == 1:
 		visual.mesh = SphereMesh.new()
-	else:
+	elif kind == 2:
 		var bush_mesh := CylinderMesh.new()
 		bush_mesh.height = 1.1
 		bush_mesh.top_radius = 0.45
 		bush_mesh.bottom_radius = 0.55
 		visual.mesh = bush_mesh
+	elif kind == 3:
+		var fruit_mesh := SphereMesh.new()
+		fruit_mesh.radius = 0.32
+		fruit_mesh.height = 0.64
+		visual.mesh = fruit_mesh
+	else:
+		var flask_mesh := CylinderMesh.new()
+		flask_mesh.height = 0.85
+		flask_mesh.top_radius = 0.22
+		flask_mesh.bottom_radius = 0.28
+		visual.mesh = flask_mesh
 	visual.position.y = 0.8
 	var material := StandardMaterial3D.new()
-	material.albedo_color = [Color(0.32, 0.20, 0.11), Color(0.42, 0.43, 0.45), Color(0.25, 0.38, 0.18)][kind]
+	var material_colors := [
+		Color(0.32, 0.20, 0.11),
+		Color(0.42, 0.43, 0.45),
+		Color(0.25, 0.38, 0.18),
+		Color(0.68, 0.34, 0.12),
+		Color(0.12, 0.38, 0.68)
+	]
+	material.albedo_color = material_colors[kind]
 	material.roughness = 0.95
 	visual.material_override = material
 	node.add_child(visual)

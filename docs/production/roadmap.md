@@ -20,15 +20,15 @@
 - [x] Third-person keyboard/mouse movement, melee interaction and resource gathering
 - [x] Survival stats and basic direct-pursuit enemy
 - [x] Versioned JSON save/load with recoverable backup
-- [x] Inventory/crafting HUD and bandage consumption
+- [x] Inventory/crafting HUD, bandage, food and water consumption
 - [x] Multitouch virtual movement, camera-look and action controls (device QA pending)
 - [x] Death overlay and explicit clean-run restart flow
 - [x] NavigationAgent3D path-following integration with direct-pursuit fallback
+- [x] Initial food/water resource gathering and consumption loop
 - [ ] Prop-aware NavigationMesh baking and obstacle avoidance
 - [ ] Equipment state and visible held-tool presentation
 - [ ] Limited base-building placement, validation and persistence
 - [ ] Progression and unlock loop
-- [ ] Survival item consumption and food/water gathering loop
 - [ ] Final character, animation, environment art, audio and localization
 - [ ] Android lifecycle validation and device performance qualification
 - [ ] Release signing, export presets and release checklist

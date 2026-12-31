@@ -8,7 +8,7 @@ Third-person offline survival for Android, built with Godot 4.7.2 and GDScript.
 
 **First playable-slice implementation — not runtime-qualified.** The project contains a modular-monolith foundation, third-person keyboard/mouse movement, resource gathering, bounded inventory, survival simulation, a basic enemy, melee interaction, crafting, HUD and first-pass save/load. Primitive geometry is currently used as an engineering test environment.
 
-This is not yet a complete commercial game. Final art, animation, equipment visuals, building placement, audio, localization, Android touch movement controls and release validation remain open.
+This is an early playable-slice implementation, not a complete commercial game. Multitouch movement/look/actions, clean-run restart, basic flat-world enemy path following and food/water consumption are implemented in code but remain unqualified until Godot runtime and device tests pass. Final art, animation, equipment visuals, prop-aware navigation, building placement, progression, audio, localization and release validation remain open.
 
 ## Architecture
 
@@ -16,45 +16,40 @@ This is not yet a complete commercial game. Final art, animation, equipment visu
 - scripts/items: canonical item identifiers and stack limits.
 - scripts/inventory, scripts/crafting, scripts/survival, scripts/combat, scripts/ai: gameplay/domain modules.
 - scripts/world: world composition, resource nodes and entity registry.
-- scripts/ui: HUD projection and player commands.
+- scripts/ui: HUD projection, touch input and player commands.
 - scripts/save: schema contract and persistence adapter.
 - scenes: authored Godot scene composition.
 - tests: dependency-free domain regression runner.
 
 See docs/architecture/overview.md, docs/architecture/module-contracts.md and ADRs for dependency rules and decisions.
 
-## Desktop controls
+## Controls
 
-| Action | Input |
-|---|---|
-| Move | WASD |
-| Sprint | Shift |
-| Jump | Space |
-| Look | Mouse |
-| Gather / interact | E |
-| Melee attack | Left mouse button |
-| Craft Stone Axe | 1 |
-| Craft Campfire Kit | 2 |
-| Craft Bandage | 3 |
-| Use Bandage | 4 |
-| Save / Load | F5 / F9 |
-| Release mouse | Escape |
+| Action | Windows | Android |
+|---|---|---|
+| Move | WASD | Left virtual stick |
+| Sprint | Shift | Hold RUN |
+| Jump | Space | JMP |
+| Look | Mouse | Drag right-side look area |
+| Gather / interact | E | USE |
+| Melee attack | Left mouse button | ATK |
+| Craft Stone Axe / Campfire / Bandage | 1 / 2 / 3 or HUD | HUD |
+| Use Bandage | 4 or HUD | HUD |
+| Eat Dates / Drink Water | HUD | HUD |
+| Save / Load | F5 / F9 or HUD | HUD |
 
-The HUD provides crafting, bandage, save and load buttons. Android movement/action touch controls are not implemented yet.
+Android orientation is configured to landscape. Touch controls provide multitouch movement, camera look and action buttons; physical-device QA remains mandatory.
 
 ## Save system
 
-The first save slot is stored under user://saves/slot_01.json. It persists player position/yaw/camera pitch, inventory, survival stats and gathered-resource depletion. The JSON envelope has a schema version and timestamp. Payloads are validated before restore. A previously valid primary is copied to a backup before replacement; a valid backup is used when the primary is invalid.
+The first save slot is stored under user://saves/slot_01.json. It persists player position/yaw/camera pitch, inventory (including dried dates and water flasks), survival stats and gathered-resource depletion. The JSON envelope has a schema version and timestamp. Payloads are validated before restore. A previously valid primary is copied to a backup before replacement; a valid backup is used when the primary is invalid.
 
 The replacement sequence is recoverable but is not guaranteed to be atomic on every filesystem. Enemy state, world time, buildings and quests are not persisted. Corruption, interruption and device lifecycle tests remain required.
 
 ## Domain regression tests
 
 With Godot 4.7.2 installed and the project imported, run:
-
-```sh
 godot --headless --path . --script res://tests/run_domain_tests.gd
-```
 
 This command is documented but has not been executed in the current development environment.
 
@@ -63,7 +58,7 @@ This command is documented but has not been executed in the current development 
 1. Install Godot 4.7.2.
 2. Import the folder containing project.godot.
 3. Run the main scene.
-4. Exercise movement, gathering, crafting, combat and save/load.
+4. Exercise movement, gathering, crafting, combat, survival consumption and save/load.
 
 Import success is not runtime qualification. Test on Godot 4.7.2 and a physical Android device, capture evidence, inspect errors and profile performance before marking a phase PASS.
 

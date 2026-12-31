@@ -116,6 +116,22 @@ func use_bandage() -> bool:
 	survival.restore_health(bandage_heal_amount)
 	return true
 
+func eat_dates() -> bool:
+	if _is_dead or (survival.hunger >= 100.0 and survival.thirst >= 100.0) or not inventory.has_item("dried_dates"):
+		return false
+	if not inventory.remove_item("dried_dates", 1):
+		return false
+	survival.consume_food(35.0, 5.0)
+	return true
+
+func drink_water() -> bool:
+	if _is_dead or survival.thirst >= 100.0 or not inventory.has_item("water_flask"):
+		return false
+	if not inventory.remove_item("water_flask", 1):
+		return false
+	survival.consume_food(0.0, 45.0)
+	return true
+
 func get_save_snapshot() -> Dictionary:
 	return {
 		"position": [global_position.x, global_position.y, global_position.z],

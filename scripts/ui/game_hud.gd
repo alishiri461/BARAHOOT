@@ -11,6 +11,8 @@ var _inventory_label: Label
 var _message_label: Label
 var _recipe_buttons: Dictionary = {}
 var _use_bandage_button: Button
+var _eat_dates_button: Button
+var _drink_water_button: Button
 var _touch_controls: TouchControls
 var _death_overlay: Control
 
@@ -85,6 +87,19 @@ func _build_layout() -> void:
 	_use_bandage_button.disabled = true
 	_use_bandage_button.pressed.connect(_on_use_bandage_pressed)
 	column.add_child(_use_bandage_button)
+	var consumable_row := HBoxContainer.new()
+	consumable_row.add_theme_constant_override("separation", 6)
+	column.add_child(consumable_row)
+	_eat_dates_button = Button.new()
+	_eat_dates_button.text = "Eat Dates (+35 Hunger)"
+	_eat_dates_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_eat_dates_button.pressed.connect(_on_eat_dates_pressed)
+	consumable_row.add_child(_eat_dates_button)
+	_drink_water_button = Button.new()
+	_drink_water_button.text = "Drink Water (+45 Thirst)"
+	_drink_water_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_drink_water_button.pressed.connect(_on_drink_water_pressed)
+	consumable_row.add_child(_drink_water_button)
 	_message_label = Label.new()
 	_message_label.text = "Gather resources and survive."
 	_message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -100,7 +115,7 @@ func _build_layout() -> void:
 	load_button.pressed.connect(func() -> void: load_requested.emit())
 	save_row.add_child(load_button)
 	var help := Label.new()
-	help.text = "WASD Move | Shift Sprint | Space Jump | E Gather | LMB Attack | 1/2/3 Craft | 4 Bandage | F5 Save | F9 Load"
+	help.text = "WASD Move | Shift Sprint | Space Jump | E Gather | LMB Attack | 1/2/3 Craft | 4 Bandage | F5 Save | F9 Load | Android: virtual controls"
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(help)
 
@@ -171,6 +186,8 @@ func _refresh_actions() -> void:
 		var button: Button = _recipe_buttons[recipe_id]
 		button.disabled = _player.is_dead() or not _player.crafting.can_craft(String(recipe_id))
 	_use_bandage_button.disabled = _player.is_dead() or not _player.inventory.has_item("bandage") or _player.survival.health >= _player.survival.max_health
+	_eat_dates_button.disabled = _player.is_dead() or not _player.inventory.has_item("dried_dates") or (_player.survival.hunger >= 100.0 and _player.survival.thirst >= 100.0)
+	_drink_water_button.disabled = _player.is_dead() or not _player.inventory.has_item("water_flask") or _player.survival.thirst >= 100.0
 
 func _on_craft_pressed(recipe_id: String) -> void:
 	if not is_instance_valid(_player) or _player.is_dead() or not _player.crafting.craft(recipe_id):
@@ -179,3 +196,11 @@ func _on_craft_pressed(recipe_id: String) -> void:
 func _on_use_bandage_pressed() -> void:
 	if is_instance_valid(_player) and not _player.use_bandage():
 		show_message("BANDAGE NOT USED — check health and inventory.")
+
+func _on_eat_dates_pressed() -> void:
+	if is_instance_valid(_player) and not _player.eat_dates():
+		show_message("DATES NOT USED — check hunger and inventory.")
+
+func _on_drink_water_pressed() -> void:
+	if is_instance_valid(_player) and not _player.drink_water():
+		show_message("WATER NOT USED — check thirst and inventory.")

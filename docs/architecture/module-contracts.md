@@ -29,7 +29,8 @@
 - Progression consumes explicit gather/craft/defeat/build events, controls recipe unlocks and persists bounded counters and current step.
 - WorldClock advances only while the scene tree is running and persists elapsed game seconds.
 - Pause UI runs in always-process mode; gameplay simulation remains pausable.
-- Save data is untrusted input. Validate schema, types, ranges, item IDs, resource counts, building transforms, progression and enemy state before applying it.\n- When a save includes resource depletion, its resource-key set must match the active world registry exactly; unknown, missing or duplicate runtime identities are rejected before player state is changed.
+- Save data is untrusted input. Validate schema, types, ranges, item IDs, resource counts, building transforms, progression and enemy state before applying it.
+- When a save includes resource depletion, its resource-key set must match the active world registry exactly; unknown, missing or duplicate runtime identities are rejected before player state is changed.
 - UI state is derived from domain state and refreshed through signals/snapshots.
 
 ## Cross-module communication

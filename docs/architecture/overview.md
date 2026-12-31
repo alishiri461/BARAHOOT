@@ -82,7 +82,7 @@ Domain operations return bool or structured results for expected rejection. Inva
 
 ## Performance and platform constraints
 
-The target is a mid-range Android device using GL Compatibility. This is a target, not a measured result. Keep world entities bounded, avoid per-frame allocations where practical, profile sustained frame time and memory on physical hardware, and add touch controls before Android usability qualification.
+The target is a mid-range Android device using GL Compatibility. This is a target, not a measured result. Keep world entities bounded, avoid per-frame allocations where practical, profile sustained frame time and memory on physical hardware; touch controls exist but still require physical-device QA.
 
 ## Known non-goals / remaining work
 

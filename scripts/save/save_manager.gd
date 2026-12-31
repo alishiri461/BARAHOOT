@@ -96,10 +96,15 @@ func _read_file(path: String) -> Dictionary:
 		return {"ok": false, "error": "invalid_json"}
 	var envelope: Dictionary = parser.data
 	var version_variant: Variant = envelope.get("schema_version", -1)
-	if not version_variant is int or not SaveContract.is_supported_version(int(version_variant)):
+	if not SaveContract.is_finite_number(version_variant):
 		return {"ok": false, "error": "unsupported_schema"}
-	if envelope.has("saved_at_unix") and not envelope["saved_at_unix"] is int:
-		return {"ok": false, "error": "invalid_timestamp"}
+	var version_number := float(version_variant)
+	if floorf(version_number) != version_number or not SaveContract.is_supported_version(int(version_number)):
+		return {"ok": false, "error": "unsupported_schema"}
+	if envelope.has("saved_at_unix"):
+		var timestamp: Variant = envelope["saved_at_unix"]
+		if not SaveContract.is_finite_number(timestamp) or floorf(float(timestamp)) != float(timestamp) or float(timestamp) < 0.0:
+			return {"ok": false, "error": "invalid_timestamp"}
 	var payload: Variant = envelope.get("payload")
 	if not SaveContract.validate_payload(payload):
 		return {"ok": false, "error": "invalid_payload"}

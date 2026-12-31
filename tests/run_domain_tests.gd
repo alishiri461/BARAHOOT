@@ -33,6 +33,8 @@ func _test_inventory_validation() -> void:
 	_expect(not inventory.add_item("unknown_item", 1), "inventory rejects unknown item IDs")
 	_expect(not inventory.restore({"wood": 1.5}), "restore rejects fractional stack counts")
 	_expect(not inventory.restore({"unknown_item": 1}), "restore rejects unknown item IDs")
+	_expect(InventoryService.validate_snapshot({"wood": 10}), "inventory snapshot validator accepts a valid snapshot")
+	_expect(not InventoryService.validate_snapshot({"wood": 1000}), "inventory snapshot validator rejects invalid stack bounds")
 	_expect(inventory.add_item("dried_dates", 2), "inventory accepts dried dates consumables")
 	_expect(inventory.add_item("water_flask", 2), "inventory accepts water flask consumables")
 
@@ -97,6 +99,8 @@ func _test_quest_progression() -> void:
 	_expect(not restored.restore_snapshot(invalid), "progression rejects unknown counter keys")
 	var inconsistent := {"current_index": 3, "counts": {"wood": 5, "stone": 3}, "completed": {}}
 	_expect(not restored.restore_snapshot(inconsistent), "progression rejects skipped objectives without completion evidence")
+	_expect(QuestService.validate_snapshot(quests.get_snapshot()), "progression validator accepts a completed snapshot")
+	_expect(not QuestService.validate_snapshot(inconsistent), "progression validator rejects inconsistent snapshots")
 
 func _test_world_clock() -> void:
 	var clock := WorldClock.new()
@@ -111,7 +115,7 @@ func _test_world_clock() -> void:
 func _test_save_contract() -> void:
 	var valid_player := {"position": [0.0, 1.0, -2.0], "rotation_y": 0.5, "camera_pitch": -0.2, "inventory": {"wood": 4, "bandage": 1, "dried_dates": 2, "water_flask": 1}, "survival": {"health": 75.0, "hunger": 90.0, "thirst": 80.0}}
 	var valid_buildings := [{"type": "campfire", "position": [3.0, 0.5, -4.0], "rotation_y": 0.3}]
-	_expect(SaveContract.validate_payload({"player": valid_player, "resources": {"resource_01": 3}, "buildings": valid_buildings, "world_time": {"elapsed_seconds": 28800.0}, "progression": QuestService.new().get_snapshot(), "enemies": [{"id": "enemy_01", "position": [7.0, 1.0, -5.0], "health": 45.0}]}), "save contract accepts valid player, resources and buildings")
+	_expect(SaveContract.validate_payload({"player": valid_player, "resources": {"resource_01": 3}, "buildings": valid_buildings, "world_time": {"elapsed_seconds": 28800.0}, "progression": {"current_index": 0, "counts": {"wood": 0, "stone": 0}, "completed": {}}, "enemies": [{"id": "enemy_01", "position": [7.0, 1.0, -5.0], "health": 45.0}]}), "save contract accepts valid player, resources and buildings")
 	var equipped_player := valid_player.duplicate(true)
 	equipped_player["inventory"]["stone_axe"] = 1
 	equipped_player["equipped_tool"] = "stone_axe"

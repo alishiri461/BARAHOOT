@@ -24,14 +24,13 @@ static func validate_player(player: Variant) -> bool:
 			return false
 	if not player.has("inventory") or not player["inventory"] is Dictionary:
 		return false
-	var inventory_candidate := InventoryService.new()
-	if not inventory_candidate.restore(player["inventory"]):
+	if not InventoryService.validate_snapshot(player["inventory"]):
 		return false
 	if player.has("equipped_tool"):
 		var equipped_tool := String(player["equipped_tool"])
 		if equipped_tool != "" and equipped_tool != "stone_axe":
 			return false
-		if equipped_tool != "" and not inventory_candidate.has_item(equipped_tool):
+		if equipped_tool != "" and int(player["inventory"].get(equipped_tool, 0)) < 1:
 			return false
 	if not player.has("survival") or not player["survival"] is Dictionary:
 		return false
@@ -86,8 +85,7 @@ static func validate_payload(payload: Variant) -> bool:
 		if elapsed < 0.0 or elapsed > 315360000.0:
 			return false
 	if payload.has("progression"):
-		var quest_candidate := QuestService.new()
-		if not payload["progression"] is Dictionary or not quest_candidate.restore_snapshot(payload["progression"]):
+		if not QuestService.validate_snapshot(payload["progression"]):
 			return false
 	if payload.has("enemies"):
 		if not payload["enemies"] is Array or payload["enemies"].size() != 1:

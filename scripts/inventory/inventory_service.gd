@@ -75,10 +75,9 @@ func get_amount(item_id: String) -> int:
 func get_snapshot() -> Dictionary:
 	return _stacks.duplicate(true)
 
-func restore(snapshot: Dictionary) -> bool:
-	if snapshot.size() > MAX_SLOTS:
+static func validate_snapshot(snapshot: Variant) -> bool:
+	if not snapshot is Dictionary or snapshot.size() > MAX_SLOTS:
 		return false
-	var candidate: Dictionary = {}
 	for key_variant in snapshot:
 		if not key_variant is String:
 			return false
@@ -89,7 +88,11 @@ func restore(snapshot: Dictionary) -> bool:
 		var amount := int(amount_variant)
 		if amount < 1 or amount > ItemCatalog.max_stack(item_id):
 			return false
-		candidate[item_id] = amount
-	_stacks = candidate
+	return true
+
+func restore(snapshot: Dictionary) -> bool:
+	if not validate_snapshot(snapshot):
+		return false
+	_stacks = snapshot.duplicate(true)
 	changed.emit(get_snapshot())
 	return true

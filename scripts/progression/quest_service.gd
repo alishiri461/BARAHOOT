@@ -65,8 +65,8 @@ func is_complete() -> bool:
 func get_snapshot() -> Dictionary:
 	return {"current_index": _current_index, "counts": _counts.duplicate(true), "completed": _completed.duplicate(true)}
 
-func restore_snapshot(snapshot: Dictionary) -> bool:
-	if not snapshot.has("current_index") or not snapshot["current_index"] is int:
+static func validate_snapshot(snapshot: Variant) -> bool:
+	if not snapshot is Dictionary or not snapshot.has("current_index") or not snapshot["current_index"] is int:
 		return false
 	var index := int(snapshot["current_index"])
 	if index < 0 or index > OBJECTIVES.size():
@@ -97,9 +97,14 @@ func restore_snapshot(snapshot: Dictionary) -> bool:
 		return false
 	if index >= 5 and not bool(candidate_completed.get("build_campfire", false)):
 		return false
-	_counts = candidate_counts
-	_completed = candidate_completed
-	_current_index = index
+	return true
+
+func restore_snapshot(snapshot: Dictionary) -> bool:
+	if not validate_snapshot(snapshot):
+		return false
+	_counts = {"wood": int(snapshot["counts"]["wood"]), "stone": int(snapshot["counts"]["stone"])}
+	_completed = snapshot["completed"].duplicate(true)
+	_current_index = int(snapshot["current_index"])
 	return true
 
 func _advance_if_ready() -> void:

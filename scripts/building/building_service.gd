@@ -1,6 +1,8 @@
 class_name BuildingService
 extends Node3D
-## Owns build placement, overlap validation and persisted building transforms.
+
+signal building_placed(building_type: StringName)
+signal building_removed(building_type: StringName)
 
 const MAX_BUILDINGS := 12
 const PLACEMENT_RADIUS := 0.48
@@ -18,6 +20,24 @@ func place_campfire(world_position: Vector3, inventory: InventoryService) -> boo
 	building.global_position = world_position
 	add_child(building)
 	_buildings.append(building)
+	building_placed.emit(&"campfire")
+	return true
+
+func dismantle_nearest_campfire(world_position: Vector3, max_distance: float = 2.5) -> bool:
+	var nearest: StaticBody3D
+	var nearest_distance := max_distance
+	for building in _buildings:
+		if not is_instance_valid(building):
+			continue
+		var distance := building.global_position.distance_to(world_position)
+		if distance <= nearest_distance:
+			nearest = building
+			nearest_distance = distance
+	if nearest == null:
+		return false
+	_buildings.erase(nearest)
+	nearest.queue_free()
+	building_removed.emit(&"campfire")
 	return true
 
 func get_snapshot() -> Array[Dictionary]:
@@ -35,6 +55,7 @@ func get_snapshot() -> Array[Dictionary]:
 func restore_snapshot(snapshot: Array) -> bool:
 	if snapshot.size() > MAX_BUILDINGS:
 		return false
+	var candidate_positions: Array[Vector3] = []
 	for entry in snapshot:
 		if not entry is Dictionary or String(entry.get("type", "")) != "campfire":
 			return false
@@ -49,15 +70,18 @@ func restore_snapshot(snapshot: Array) -> bool:
 			return false
 		if entry.has("rotation_y") and not SaveContract.is_finite_number(entry["rotation_y"]):
 			return false
-
+		for existing_position in candidate_positions:
+			if existing_position.distance_to(position) < PLACEMENT_RADIUS * 2.0:
+				return false
+		candidate_positions.append(position)
 	for building in _buildings:
 		if is_instance_valid(building):
 			building.queue_free()
 	_buildings.clear()
-	for entry in snapshot:
-		var position_data: Array = entry["position"]
+	for index in range(snapshot.size()):
+		var entry: Dictionary = snapshot[index]
 		var building := _make_campfire()
-		building.position = Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
+		building.position = candidate_positions[index]
 		building.rotation.y = float(entry.get("rotation_y", 0.0))
 		add_child(building)
 		_buildings.append(building)
@@ -78,6 +102,9 @@ func _is_valid_placement(world_position: Vector3) -> bool:
 		if collider is Node and ((collider as Node).is_in_group("player") or (collider as Node).is_in_group("build_surfaces")):
 			continue
 		return false
+	for building in _buildings:
+		if is_instance_valid(building) and building.global_position.distance_to(world_position) < PLACEMENT_RADIUS * 2.0:
+			return false
 	return true
 
 func _is_position_in_world(position: Vector3) -> bool:
@@ -100,7 +127,6 @@ func _make_campfire() -> StaticBody3D:
 	collision.shape = collision_shape
 	collision.position.y = 0.21
 	building.add_child(collision)
-
 	var stone_ring := MeshInstance3D.new()
 	var ring_mesh := CylinderMesh.new()
 	ring_mesh.top_radius = 0.62
@@ -113,7 +139,6 @@ func _make_campfire() -> StaticBody3D:
 	stone_material.roughness = 1.0
 	stone_ring.material_override = stone_material
 	building.add_child(stone_ring)
-
 	for index in range(2):
 		var log := MeshInstance3D.new()
 		var log_mesh := CylinderMesh.new()
@@ -128,7 +153,6 @@ func _make_campfire() -> StaticBody3D:
 		log_material.roughness = 1.0
 		log.material_override = log_material
 		building.add_child(log)
-
 	var flame := MeshInstance3D.new()
 	var flame_mesh := SphereMesh.new()
 	flame_mesh.radius = 0.18

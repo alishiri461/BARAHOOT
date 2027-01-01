@@ -72,7 +72,7 @@ With Godot 4.7.2 installed and the project imported, run:
 godot --headless --path . --script res://tests/run_domain_tests.gd
 ```
 
-The test runner includes domain invariants, inventory transfer, storage persistence, building placement/collision/refund and building snapshot restore. Historical verified baseline before the Player/Combat implementation: 130 passed, 0 failed in [workflow run 53113826775](https://github.com/alishiri461/BARAHOOT/actions/runs/53113826775). The firearm regression additions on the current feature branch require a fresh CI run; no current-branch pass is claimed. This is not Windows GUI or Android device qualification.
+The test runner includes domain invariants, inventory transfer, storage persistence, building placement/collision/refund and building snapshot restore. Latest verified Godot 4.7.2 automated run for the Player/Combat foundation: 151 passed, 0 failed in [workflow run 53174375797](https://github.com/alishiri461/BARAHOOT/actions/runs/53174375797), commit `7de539742699435808d3863276e8f89a977532d5`. Import/parse and main-scene startup smoke passed with no leak diagnostics. This does not qualify Windows GUI, third-person visual animation or Android device behavior. This is not Windows GUI or Android device qualification.
 
 ## Open the project
 

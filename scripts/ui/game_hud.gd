@@ -56,10 +56,12 @@ func update_world_time(_elapsed: float, day_number: int, hour: int, minute: int)
 		_clock_label.text = "DAY %d  %02d:%02d" % [day_number, hour, minute]
 
 func set_paused(paused: bool) -> void:
+	if paused and _storage_overlay != null and _storage_overlay.visible:
+		_on_storage_closed()
 	if _pause_overlay != null:
 		_pause_overlay.visible = paused
 	if _touch_controls != null:
-		_touch_controls.visible = OS.has_feature("mobile") and not paused
+		_touch_controls.visible = OS.has_feature("mobile") and not paused and (_storage_overlay == null or not _storage_overlay.visible)
 	if _pause_button != null:
 		_pause_button.text = "RESUME" if paused else "PAUSE"
 
@@ -423,6 +425,9 @@ func _on_storage_opened(storage: StorageContainer) -> void:
 		return
 	_active_storage = storage
 	_storage_overlay.visible = true
+	if _touch_controls != null:
+		_touch_controls.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_refresh_storage()
 
 func _on_storage_closed() -> void:
@@ -431,6 +436,10 @@ func _on_storage_closed() -> void:
 	_active_storage = null
 	if _storage_overlay != null:
 		_storage_overlay.visible = false
+	if _touch_controls != null:
+		_touch_controls.visible = OS.has_feature("mobile") and not get_tree().paused and is_instance_valid(_player) and not _player.is_dead()
+	if not OS.has_feature("mobile") and not get_tree().paused and is_instance_valid(_player) and not _player.is_dead():
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _refresh_storage() -> void:
 	if _storage_label == null:

@@ -13,6 +13,9 @@ const RESOURCE_DEFINITIONS := [
 @export var resource_outer_radius := 24.0
 
 var registry: WorldRegistry
+var _navigation_region: NavigationRegion3D
+var _navigation_bake_in_progress := false
+var _navigation_bake_pending := false
 var _built := false
 
 func _ready() -> void:
@@ -40,20 +43,49 @@ func build() -> void:
 			_create_resource(world_position, String(definition["id"]), int(definition["kind"]), "resource_%02d" % index)
 			index += 1
 	_create_enemy(Vector3(7.0, 1.0, -5.0))
+	call_deferred("request_navigation_rebake")
 
 func _create_navigation_region() -> void:
-	var region := NavigationRegion3D.new()
-	region.name = "NavigationRegion"
+	_navigation_region = NavigationRegion3D.new()
+	_navigation_region.name = "NavigationRegion"
 	var navigation_mesh := NavigationMesh.new()
 	navigation_mesh.agent_radius = 0.55
 	navigation_mesh.agent_height = 1.8
+	navigation_mesh.agent_max_climb = 0.4
+	navigation_mesh.agent_max_slope = 45.0
+	navigation_mesh.cell_size = 0.25
+	navigation_mesh.cell_height = 0.2
+	navigation_mesh.filter_walkable_low_height_spans = true
+	navigation_mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	navigation_mesh.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_EXPLICIT
+	navigation_mesh.geometry_source_group_name = &"navigation_geometry"
+	navigation_mesh.geometry_collision_mask = 1
+	# Fallback walkable polygon remains available until the first asynchronous bake completes.
 	navigation_mesh.vertices = PackedVector3Array([
 		Vector3(-37.0, 0.51, 37.0), Vector3(37.0, 0.51, 37.0),
 		Vector3(37.0, 0.51, -37.0), Vector3(-37.0, 0.51, -37.0)
 	])
 	navigation_mesh.add_polygon(PackedInt32Array([0, 1, 2, 3]))
-	region.navigation_mesh = navigation_mesh
-	add_child(region)
+	_navigation_region.navigation_mesh = navigation_mesh
+	_navigation_region.bake_finished.connect(_on_navigation_bake_finished)
+	add_child(_navigation_region)
+
+## Runtime baking parses only simple static collision geometry from the navigation_geometry group.
+## Parsing is coalesced so rapid placement/removal does not queue redundant bakes.
+func request_navigation_rebake() -> void:
+	if _navigation_region == null or not is_instance_valid(_navigation_region):
+		return
+	if _navigation_bake_in_progress:
+		_navigation_bake_pending = true
+		return
+	_navigation_bake_in_progress = true
+	_navigation_region.bake_navigation_mesh(true)
+
+func _on_navigation_bake_finished() -> void:
+	_navigation_bake_in_progress = false
+	if _navigation_bake_pending:
+		_navigation_bake_pending = false
+		call_deferred("request_navigation_rebake")
 
 func _create_resource(world_position: Vector3, item_id: String, kind: int, resource_key: String) -> void:
 	var node := ResourceNode.new()
@@ -62,6 +94,7 @@ func _create_resource(world_position: Vector3, item_id: String, kind: int, resou
 	node.position = world_position
 	node.add_to_group("interactables")
 	node.add_to_group("save_resources")
+	node.add_to_group("navigation_geometry")
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.65

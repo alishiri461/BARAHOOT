@@ -18,6 +18,7 @@ func _ready() -> void:
 	var ground := get_node_or_null("Ground") as StaticBody3D
 	if ground != null:
 		ground.add_to_group("build_surfaces")
+		ground.add_to_group("navigation_geometry")
 	_world_clock = WORLD_CLOCK_SCRIPT.new()
 	_world_clock.name = "WorldClock"
 	add_child(_world_clock)
@@ -30,6 +31,7 @@ func _ready() -> void:
 	_buildings.name = "BuildingService"
 	add_child(_buildings)
 	_buildings.building_placed.connect(_on_building_placed)
+	_buildings.navigation_geometry_changed.connect(_on_navigation_geometry_changed)
 	_player = get_node_or_null("Player") as PlayerController
 	if _player == null:
 		_player = PLAYER_SCENE.instantiate() as PlayerController
@@ -42,6 +44,7 @@ func _ready() -> void:
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if enemy is EnemyController:
 			enemy.defeated.connect(_quests.record_enemy_defeated)
+			enemy.loot_dropped.connect(_on_enemy_loot_dropped)
 	_hud = HUD_SCRIPT.new()
 	_hud.name = "HUD"
 	_hud.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -84,6 +87,18 @@ func _on_crafted(recipe_id: StringName, _output_item_id: StringName, _amount: in
 
 func _on_building_placed(building_type: StringName) -> void:
 	_quests.record_building_placed(String(building_type))
+
+func _on_navigation_geometry_changed() -> void:
+	if is_instance_valid(_world):
+		_world.call_deferred("request_navigation_rebake")
+
+func _on_enemy_loot_dropped(item_id: String, amount: int) -> void:
+	if not is_instance_valid(_player):
+		return
+	if _player.inventory.add_item(item_id, amount):
+		_hud.show_message("LOOT COLLECTED: %s × %d" % [item_id.to_upper(), amount])
+	else:
+		_hud.show_message("LOOT LOST — inventory is full.")
 
 func _toggle_pause() -> void:
 	if _player != null and _player.is_dead():

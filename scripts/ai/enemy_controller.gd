@@ -2,6 +2,7 @@ class_name EnemyController
 extends CharacterBody3D
 
 signal defeated
+signal loot_dropped(item_id: String, amount: int)
 
 @export var entity_id := "enemy_01"
 @export var max_health := 45.0
@@ -88,13 +89,14 @@ func receive_damage(amount: float) -> void:
 		collision_mask = 0
 		visible = false
 		defeated.emit()
+		loot_dropped.emit("fiber", 1)
 
 func apply_damage(info: DamageInfo) -> void:
 	if info != null:
 		receive_damage(info.amount)
 
 func get_save_snapshot() -> Dictionary:
-	return {"id": entity_id, "archetype_id": "hostile_basic", "position": [global_position.x, global_position.y, global_position.z], "health": health}
+	return {"id": entity_id, "archetype_id": "hostile_basic", "position": [global_position.x, global_position.y, global_position.z], "health": health, "attack_cooldown_remaining": _attack_timer}
 
 ## Read-only preflight. The composition root runs this for every entity before mutating session state.
 func can_restore_save_snapshot(snapshot: Dictionary) -> bool:
@@ -110,6 +112,9 @@ func can_restore_save_snapshot(snapshot: Dictionary) -> bool:
 		if not SaveContract.is_finite_number(component):
 			return false
 	var restored_health := float(health_value)
+	var cooldown: Variant = snapshot.get("attack_cooldown_remaining", 0.0)
+	if not SaveContract.is_finite_number(cooldown) or float(cooldown) < 0.0 or float(cooldown) > attack_interval:
+		return false
 	if restored_health < 0.0 or restored_health > max_health:
 		return false
 	var restored_position := Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
@@ -123,7 +128,7 @@ func restore_save_snapshot(snapshot: Dictionary) -> bool:
 	var restored_position := Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
 	global_position = restored_position
 	_target = null
-	_attack_timer = 0.0
+	_attack_timer = float(snapshot.get("attack_cooldown_remaining", 0.0))
 	_last_navigation_target = Vector3(INF, INF, INF)
 	health = restored_health
 	if health <= 0.0:

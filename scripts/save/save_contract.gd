@@ -122,6 +122,10 @@ static func validate_payload(payload: Variant) -> bool:
 				return false
 			if float(health_value) < 0.0 or float(health_value) > 100.0:
 				return false
+			if enemy.has("attack_cooldown_remaining"):
+				var cooldown: Variant = enemy["attack_cooldown_remaining"]
+				if not is_finite_number(cooldown) or float(cooldown) < 0.0 or float(cooldown) > 10.0:
+					return false
 			enemy_ids[enemy_id] = true
 	return true
 

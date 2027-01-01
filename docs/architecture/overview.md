@@ -53,7 +53,8 @@ main.tscn
     │   ├── PlayerMotor (RefCounted)
     │   ├── SurvivalComponent
     │   ├── InventoryService
-    │   └── CraftingService
+    │   ├── CraftingService
+    │   └── WeaponController (Node3D; child of Camera3D)
     └── GameHUD
         ├── TouchControls
         └── StorageOverlay

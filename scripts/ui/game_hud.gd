@@ -425,6 +425,8 @@ func _on_storage_opened(storage: StorageContainer) -> void:
 	_refresh_storage()
 
 func _on_storage_closed() -> void:
+	if is_instance_valid(_player):
+		_player.close_storage()
 	_active_storage = null
 	if _storage_overlay != null:
 		_storage_overlay.visible = false

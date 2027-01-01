@@ -32,6 +32,7 @@ var building_service: BuildingService
 var progression: QuestService
 var motor: PlayerMotor
 var selected_building_type := ""
+var _storage_open := false
 var _tool_pivot: Node3D
 var _equipped_tool_id := ""
 var _attack_cooldown := 0.0
@@ -96,7 +97,7 @@ func _build_tool_visual() -> void:
 	_tool_pivot.add_child(axe_head)
 
 func _process(_delta: float) -> void:
-	if _is_dead or motor == null:
+	if _is_dead or _storage_open or motor == null:
 		return
 	motor.touch_controls = touch_controls
 	motor.process_look()
@@ -110,6 +111,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if _is_dead:
 		velocity = Vector3.ZERO
+		return
+	if _storage_open:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		move_and_slide()
 		return
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
 	if motor != null:
@@ -276,6 +282,9 @@ func restore_save_snapshot(snapshot: Dictionary) -> bool:
 	inventory_changed.emit(inventory.get_snapshot())
 	return true
 
+func close_storage() -> void:
+	_storage_open = false
+
 func _interact() -> void:
 	var target_node := _get_aim_target()
 	if target_node == null:
@@ -283,6 +292,7 @@ func _interact() -> void:
 	if target_node.is_in_group("storage"):
 		var storage := target_node.get_node_or_null("StorageContainer") as StorageContainer
 		if storage != null:
+			_storage_open = true
 			storage_opened.emit(storage)
 		return
 	if not target_node.is_in_group("interactables") or not target_node.has_method("interact"):
@@ -326,4 +336,6 @@ func _get_aim_target() -> Node3D:
 
 func _on_died() -> void:
 	_is_dead = true
+	_storage_open = false
+	cancel_building_selection()
 	player_died.emit()

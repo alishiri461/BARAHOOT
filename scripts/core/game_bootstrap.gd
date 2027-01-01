@@ -58,6 +58,7 @@ func _ready() -> void:
 	_quests.progression_changed.connect(_on_progression_changed)
 	_hud.update_world_time(_world_clock.elapsed_seconds, 1, 8, 0)
 	_update_objective_hud()
+	await get_tree().physics_frame
 	_try_load_game()
 	print("BARAHOOT session initialized. Runtime qualification remains pending.")
 

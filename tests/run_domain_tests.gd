@@ -106,6 +106,7 @@ func _test_crafting() -> void:
 	gated_quests.record_gather("stone", 3)
 	_expect(gated_crafting.is_recipe_unlocked("stone_axe") and gated_crafting.can_craft("stone_axe"), "stone axe unlocks after gathering objectives")
 	_expect(not gated_crafting.is_recipe_unlocked("campfire"), "campfire remains locked before enemy defeat")
+	gated_quests.record_craft("stone_axe")
 	gated_quests.record_enemy_defeated()
 	_expect(gated_crafting.is_recipe_unlocked("campfire"), "campfire unlocks after enemy defeat")
 	_expect(gated_crafting.is_recipe_unlocked("wooden_wall") and gated_crafting.is_recipe_unlocked("storage_crate"), "base building recipes unlock after the stone axe objective")

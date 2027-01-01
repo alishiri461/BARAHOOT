@@ -40,6 +40,7 @@ func _run() -> void:
     _test_resource_snapshot_contract()
     _test_quest_progression()
     await _test_enemy_line_of_sight()
+    _test_enemy_loot_table()
     _test_enemy_snapshot_restore()
     _test_world_clock()
     print("BARAHOOT DOMAIN TESTS: %d passed, %d failed" % [_passed, _failed])
@@ -266,6 +267,14 @@ func _test_enemy_line_of_sight() -> void:
     _expect(enemy.can_see_target(player), "enemy reacquires line of sight after obstruction is removed")
     test_world.queue_free()
     await process_frame
+
+func _test_enemy_loot_table() -> void:
+    _expect(EnemyLootTable.supports_archetype("hostile_basic"), "loot table recognizes the basic hostile archetype")
+    var drops := EnemyLootTable.get_drops("hostile_basic")
+    _expect(drops.size() == 1 and String(drops[0]["item_id"]) == "fiber" and int(drops[0]["amount"]) == 1, "basic hostile resolves its configured Fiber drop")
+    drops[0]["amount"] = 99
+    _expect(int(EnemyLootTable.get_drops("hostile_basic")[0]["amount"]) == 1, "loot table returns defensive copies of drop definitions")
+    _expect(EnemyLootTable.get_drops("unknown_archetype").is_empty(), "unknown archetypes resolve to no loot instead of an invalid reward")
 
 func _test_enemy_snapshot_restore() -> void:
     var enemy := EnemyController.new()

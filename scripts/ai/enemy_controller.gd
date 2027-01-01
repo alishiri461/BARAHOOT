@@ -107,7 +107,8 @@ func receive_damage(amount: float) -> void:
 		collision_mask = 0
 		visible = false
 		defeated.emit()
-		loot_dropped.emit("fiber", 1)
+		for drop in EnemyLootTable.get_drops("hostile_basic"):
+			loot_dropped.emit(String(drop["item_id"]), int(drop["amount"]))
 
 func apply_damage(info: DamageInfo) -> void:
 	if info != null:

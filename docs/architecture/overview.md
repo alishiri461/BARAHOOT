@@ -12,7 +12,8 @@ The design separates domain policy, runtime scene construction, application orch
 |---|---|---|
 | Composition / Application | Build session, inject dependencies, coordinate save/load and lifecycle | `GameBootstrap` |
 | Player application facade | Player state, command dispatch, interaction and player snapshot | `PlayerController` |
-| Player locomotion | Movement, jump, camera look and input interpretation | `PlayerMotor` |\n| Player combat | Firearm state, aim, hitscan, reload and weapon presentation | `WeaponController`, `WeaponCatalog` |
+| Player locomotion | Movement, jump, camera look and input interpretation | `PlayerMotor` |
+| Player combat | Firearm state, aim, hitscan, reload and weapon presentation | `WeaponController`, `WeaponCatalog` |
 | Domain | Item identity, inventory, crafting, survival, progression and enemy rules | `ItemCatalog`, `InventoryService`, `CraftingService`, `SurvivalComponent`, `QuestService`, `EnemyController` |
 | Building domain/application | Stable definitions, collision policy, scene construction, placement/removal, storage | `BuildingCatalog`, `BuildingPlacementValidator`, `BuildingFactory`, `BuildingService`, `StorageContainer` |
 | World composition | Spawn resources/enemies, own world registry and navigation region | `WorldBuilder`, `WorldRegistry` |

@@ -34,7 +34,6 @@ var progression: QuestService
 var motor: PlayerMotor
 var interactor: PlayerInteractor
 var weapon_controller: WeaponController
-var _hit_reaction_remaining := 0.0
 var selected_building_type := ""
 var _tool_pivot: Node3D
 var _equipped_tool_id := ""
@@ -113,9 +112,6 @@ func _process(_delta: float) -> void:
 		return
 	motor.touch_controls = touch_controls
 	motor.process_look()
-	if _hit_reaction_remaining > 0.0:
-		_hit_reaction_remaining = maxf(0.0, _hit_reaction_remaining - get_process_delta_time())
-		camera_pivot.rotation.x = clampf(camera_pivot.rotation.x - 0.012, deg_to_rad(-65.0), deg_to_rad(55.0))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_dead:
@@ -180,7 +176,7 @@ func equip_stone_axe() -> bool:
 func receive_damage(amount: float) -> void:
 	if survival != null and not _is_dead and amount > 0.0:
 		survival.apply_damage(amount)
-		_hit_reaction_remaining = 0.12
+		camera_pivot.rotation.x = clampf(camera_pivot.rotation.x - 0.025, deg_to_rad(-65.0), deg_to_rad(55.0))
 
 func use_bandage() -> bool:
 	return interactor != null and interactor.use_bandage()

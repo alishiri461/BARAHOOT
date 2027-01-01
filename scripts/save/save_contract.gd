@@ -56,28 +56,39 @@ static func validate_payload(payload: Variant) -> bool:
 				return false
 			if not NumericValidation.is_integer_value(count) or int(count) < 0 or int(count) > 20:
 				return false
-	if payload.has("buildings"):
-		if not payload["buildings"] is Array or payload["buildings"].size() > MAX_BUILDINGS:
-			return false
-		var positions: Array[Vector3] = []
-		for building in payload["buildings"]:
-			if not building is Dictionary or String(building.get("type", "")) != "campfire":
-				return false
-			var position_data: Variant = building.get("position")
-			if not position_data is Array or position_data.size() != 3:
-				return false
-			for component in position_data:
-				if not is_finite_number(component):
-					return false
-			var position := Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
-			if absf(position.x) > 35.0 or absf(position.z) > 35.0 or position.y < 0.45 or position.y > 0.65:
-				return false
-			for existing_position in positions:
-				if existing_position.distance_to(position) < 0.96:
-					return false
-			positions.append(position)
-			if building.has("rotation_y") and not is_finite_number(building["rotation_y"]):
-				return false
+    if payload.has("buildings"):
+        if not payload["buildings"] is Array or payload["buildings"].size() > MAX_BUILDINGS:
+            return false
+        var positions: Array[Vector3] = []
+        var building_types: Array[String] = []
+        for building in payload["buildings"]:
+            if not building is Dictionary:
+                return false
+            var building_type := String(building.get("type", ""))
+            if not BuildingCatalog.contains(building_type):
+                return false
+            var position_data: Variant = building.get("position")
+            if not position_data is Array or position_data.size() != 3:
+                return false
+            for component in position_data:
+                if not is_finite_number(component):
+                    return false
+            var position := Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
+            if not BuildingCatalog.is_valid_ground_position(position):
+                return false
+            if building.has("rotation_y") and not is_finite_number(building["rotation_y"]):
+                return false
+            if building_type == "storage_crate":
+                if not InventoryService.validate_snapshot(building.get("storage", {})):
+                    return false
+            elif building.has("storage"):
+                return false
+            for index in range(positions.size()):
+                var required_distance := BuildingCatalog.footprint_radius(building_type) + BuildingCatalog.footprint_radius(building_types[index])
+                if positions[index].distance_to(position) < required_distance:
+                    return false
+            positions.append(position)
+            building_types.append(building_type)
 	if payload.has("world_time"):
 		if not payload["world_time"] is Dictionary or not is_finite_number(payload["world_time"].get("elapsed_seconds")):
 			return false

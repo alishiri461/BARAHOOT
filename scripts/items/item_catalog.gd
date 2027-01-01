@@ -7,6 +7,8 @@ const DEFINITIONS := {
 	"fiber": {"max_stack": 99, "category": "resource"},
 	"stone_axe": {"max_stack": 1, "category": "tool"},
 	"campfire_kit": {"max_stack": 5, "category": "building"},
+    "wood_wall_kit": {"max_stack": 20, "category": "building"},
+    "storage_kit": {"max_stack": 10, "category": "building"},
 	"bandage": {"max_stack": 20, "category": "consumable"},
 	"dried_dates": {"max_stack": 12, "category": "consumable"},
 	"water_flask": {"max_stack": 12, "category": "consumable"}

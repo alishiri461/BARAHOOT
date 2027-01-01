@@ -69,6 +69,33 @@ func apply_transaction(consumed: Dictionary, produced: Dictionary) -> bool:
 	changed.emit(get_snapshot())
 	return true
 
+## Moves the complete source inventory to destination atomically or moves nothing.
+func can_transfer_all_to(destination: InventoryService) -> bool:
+    if destination == null or destination == self:
+        return false
+    var candidate: Dictionary = destination._stacks.duplicate(true)
+    for item_id in _stacks:
+        var amount := int(_stacks[item_id])
+        var current := int(candidate.get(item_id, 0))
+        if current + amount > ItemCatalog.max_stack(String(item_id)):
+            return false
+        if current == 0 and candidate.size() >= MAX_SLOTS:
+            return false
+        candidate[item_id] = current + amount
+    return true
+
+func transfer_all_to(destination: InventoryService) -> bool:
+    if not can_transfer_all_to(destination):
+        return false
+    var candidate: Dictionary = destination._stacks.duplicate(true)
+    for item_id in _stacks:
+        candidate[item_id] = int(candidate.get(item_id, 0)) + int(_stacks[item_id])
+    _stacks.clear()
+    destination._stacks = candidate
+    changed.emit(get_snapshot())
+    destination.changed.emit(destination.get_snapshot())
+    return true
+
 func get_amount(item_id: String) -> int:
 	return int(_stacks.get(item_id, 0))
 

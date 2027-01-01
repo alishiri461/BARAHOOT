@@ -6,7 +6,9 @@ signal crafted(recipe_id: StringName, output_item_id: StringName, amount: int)
 const RECIPES := {
 	"stone_axe": {"ingredients": {"wood": 3, "stone": 2}, "result": "stone_axe", "amount": 1},
 	"campfire": {"ingredients": {"wood": 5, "stone": 4}, "result": "campfire_kit", "amount": 1},
-	"bandage": {"ingredients": {"fiber": 3}, "result": "bandage", "amount": 1}
+	"bandage": {"ingredients": {"fiber": 3}, "result": "bandage", "amount": 1},
+    "wooden_wall": {"ingredients": {"wood": 6, "fiber": 2}, "result": "wood_wall_kit", "amount": 1},
+    "storage_crate": {"ingredients": {"wood": 8, "stone": 3}, "result": "storage_kit", "amount": 1}
 }
 
 var inventory: InventoryService

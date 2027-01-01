@@ -11,6 +11,8 @@ func _initialize() -> void:
 func _run() -> void:
 	_test_inventory_validation()
 	_test_inventory_transaction_rollback()
+	_test_inventory_transfer()
+	_test_storage_container()
 	_test_crafting()
 	_test_survival_consumables()
 	_test_save_contract()
@@ -54,6 +56,36 @@ func _test_inventory_transaction_rollback() -> void:
 	_expect(not inventory.apply_transaction({}, {"stone_axe": 1}), "transaction rejects output stack overflow")
 	_expect(inventory.get_snapshot() == full_stack_snapshot, "output overflow leaves inventory unchanged")
 
+func _test_inventory_transfer() -> void:
+	var source := InventoryService.new()
+	var destination := InventoryService.new()
+	source.add_item("wood", 3)
+	destination.add_item("wood", 98)
+	var source_before := source.get_snapshot()
+	var destination_before := destination.get_snapshot()
+	_expect(not source.transfer_all_to(destination), "inventory transfer rejects destination stack overflow")
+	_expect(source.get_snapshot() == source_before and destination.get_snapshot() == destination_before, "failed cross-inventory transfer leaves both inventories unchanged")
+	destination.remove_item("wood", 98)
+	destination.add_item("stone", 2)
+	_expect(source.transfer_all_to(destination), "inventory transfer commits all source stacks atomically")
+	_expect(source.get_snapshot().is_empty() and destination.get_amount("wood") == 3 and destination.get_amount("stone") == 2, "inventory transfer moves exact quantities")
+
+func _test_storage_container() -> void:
+	var player_inventory := InventoryService.new()
+	player_inventory.add_item("wood", 8)
+	player_inventory.add_item("bandage", 2)
+	var storage := StorageContainer.new()
+	_expect(storage.store_all_from(player_inventory), "storage accepts an all-or-nothing deposit")
+	_expect(player_inventory.get_snapshot().is_empty() and storage.get_snapshot() == {"wood": 8, "bandage": 2}, "storage persists exact deposited contents")
+	var restored := StorageContainer.new()
+	_expect(restored.restore_snapshot(storage.get_snapshot()), "storage restores its inventory snapshot")
+	var destination := InventoryService.new()
+	destination.add_item("stone", 4)
+	_expect(restored.take_all_to(destination), "storage supports an all-or-nothing withdrawal")
+	_expect(restored.get_snapshot().is_empty() and destination.get_amount("wood") == 8 and destination.get_amount("stone") == 4, "storage withdrawal preserves unrelated inventory items")
+	storage.free()
+	restored.free()
+
 func _test_crafting() -> void:
 	var inventory := InventoryService.new()
 	var crafting := CraftingService.new(inventory)
@@ -76,6 +108,8 @@ func _test_crafting() -> void:
 	_expect(not gated_crafting.is_recipe_unlocked("campfire"), "campfire remains locked before enemy defeat")
 	gated_quests.record_enemy_defeated()
 	_expect(gated_crafting.is_recipe_unlocked("campfire"), "campfire unlocks after enemy defeat")
+	_expect(gated_crafting.is_recipe_unlocked("wooden_wall") and gated_crafting.is_recipe_unlocked("storage_crate"), "base building recipes unlock after the stone axe objective")
+	_expect(gated_crafting.can_craft("campfire") == false, "campfire crafting still requires its resource costs")
 
 func _test_survival_consumables() -> void:
 	var survival := SurvivalComponent.new()
@@ -153,6 +187,21 @@ func _test_save_contract() -> void:
 	var unknown_archetype_payload: Dictionary = multi_enemy_payload.duplicate(true)
 	unknown_archetype_payload["enemies"][1]["archetype_id"] = "unknown"
 	_expect(not SaveContract.validate_payload(unknown_archetype_payload), "save contract rejects unknown enemy archetypes")
+	var base_buildings := [
+		{"type": "wooden_wall", "position": [-4.0, 0.5, 4.0], "rotation_y": 0.0},
+		{"type": "storage_crate", "position": [4.0, 0.5, -4.0], "rotation_y": 0.5, "storage": {"wood": 12, "bandage": 1}}
+	]
+	_expect(SaveContract.validate_payload({"player": valid_player, "buildings": base_buildings}), "save contract accepts walls and storage with persisted contents")
+	var overlapping_buildings := base_buildings.duplicate(true)
+	overlapping_buildings[1]["position"] = [-4.0, 0.5, 4.0]
+	_expect(not SaveContract.validate_payload({"player": valid_player, "buildings": overlapping_buildings}), "save contract rejects overlapping building footprints")
+	var invalid_storage := base_buildings.duplicate(true)
+	invalid_storage[1]["storage"] = {"unknown_item": 1}
+	_expect(not SaveContract.validate_payload({"player": valid_player, "buildings": invalid_storage}), "save contract rejects invalid storage contents")
+	var cooldown_enemy_payload := {"player": valid_player, "enemies": [{"id": "enemy_01", "archetype_id": "hostile_basic", "position": [7.0, 1.0, -5.0], "health": 40.0, "attack_cooldown_remaining": 0.75}]}
+	_expect(SaveContract.validate_payload(cooldown_enemy_payload), "save contract accepts bounded enemy attack cooldown")
+	cooldown_enemy_payload["enemies"][0]["attack_cooldown_remaining"] = 99.0
+	_expect(not SaveContract.validate_payload(cooldown_enemy_payload), "save contract rejects out-of-range enemy attack cooldown")
 
 
 

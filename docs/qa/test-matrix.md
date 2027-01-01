@@ -71,7 +71,7 @@ PASS means the exact automated assertion ran in that workflow. PARTIAL means onl
 | ENEMY-001 | Validate unique enemy IDs, archetype and cooldown bounds in save contract | PASS |
 | ENEMY-002 | Actual EnemyController attack cooldown restore and death/loot behavior | PASS (domain runtime) |
 | ENEMY-003 | Enemy pursuit around placed walls and props | NOT RUN |
-| ENEMY-004 | Multiple enemy runtime spawn/despawn and persistence | NOT RUN |
+| ENEMY-004 | Multiple enemy runtime spawn/despawn and persistence | NOT RUN |\n| ENEMY-005 | Enemy Line of Sight: clear target, blocked by static geometry, reacquire after blocker removal | PASS (headless physics integration) |
 
 ## Windows GUI
 

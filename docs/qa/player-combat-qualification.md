@@ -8,15 +8,15 @@ PASS requires reproducible evidence on the declared target. Static inspection an
 
 | ID | Scenario | Acceptance | Status |
 |---|---|---|---|
-| WPN-UNIT-01 | WeaponCatalog IDs and definitions | Pistol/AKM definitions exist, positive damage/range/cooldown, magazine/reserve values valid | Added; CI pending |
-| WPN-UNIT-02 | Equip | Unknown IDs rejected; known IDs initialize configured ammo | Added; CI pending |
-| WPN-UNIT-03 | Fire gate | Empty magazine, cooldown and reload block fire | Added; CI pending |
-| WPN-UNIT-04 | Hitscan | First valid damage receiver on camera ray receives configured damage | Added; CI pending |
-| WPN-UNIT-05 | Reload | Transfers only missing rounds, bounded by reserve and magazine capacity | Added; CI pending |
-| WPN-UNIT-06 | Persistence | Unknown IDs, invalid integer values, magazine overflow and reserve overflow rejected | Added; CI pending |
-| WPN-UNIT-07 | Regression | Existing domain and physics suite remains green | CI pending |
+| WPN-UNIT-01 | WeaponCatalog IDs and definitions | Pistol/AKM definitions exist, positive damage/range/cooldown, magazine/reserve values valid | PASS — CI run 53174375797 (151 assertions, 0 failures) |
+| WPN-UNIT-02 | Equip | Unknown IDs rejected; known IDs initialize configured ammo | PASS — CI run 53174375797 (151 assertions, 0 failures) |
+| WPN-UNIT-03 | Fire gate | Empty magazine, cooldown and reload block fire | PASS — CI run 53174375797 (151 assertions, 0 failures) |
+| WPN-UNIT-04 | Hitscan | First valid damage receiver on camera ray receives configured damage | PASS — CI run 53174375797 (151 assertions, 0 failures) |
+| WPN-UNIT-05 | Reload | Transfers only missing rounds, bounded by reserve and magazine capacity | PASS — CI run 53174375797 (151 assertions, 0 failures) |
+| WPN-UNIT-06 | Persistence | Unknown IDs, invalid integer values, magazine overflow and reserve overflow rejected | PASS — CI run 53174375797 (151 assertions, 0 failures) |
+| WPN-UNIT-07 | Regression | Existing domain and physics suite remains green | PASS — CI run 53174375797 (151 assertions, 0 failures) |
 
-## Windows GUI — Keyboard / Mouse
+Verified automated evidence: Godot 4.7.2 workflow run 53174375797 on commit 7de539742699435808d3863276e8f89a977532d5; import/parse PASS, main-scene smoke PASS, 151 assertions PASS, 0 failed, no leak diagnostics. This evidence does not qualify GUI or visual gates.\n\n## Windows GUI — Keyboard / Mouse
 
 | ID | Scenario | Steps | Expected | Status |
 |---|---|---|---|---|

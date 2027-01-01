@@ -72,7 +72,7 @@ With Godot 4.7.2 installed and the project imported, run:
 godot --headless --path . --script res://tests/run_domain_tests.gd
 ```
 
-The test runner includes domain invariants, inventory transfer, storage persistence, building placement/collision/refund and building snapshot restore. Latest verified Godot 4.7.2 CI run: 113 passed, 0 failed, including headless physics building lifecycle and injected SaveFileStore write/copy/rename/delete failures. See [workflow run 53110964716](https://github.com/alishiri461/BARAHOOT/actions/runs/53110964716). This is not Windows GUI or Android device qualification.
+The test runner includes domain invariants, inventory transfer, storage persistence, building placement/collision/refund and building snapshot restore. Latest verified Godot 4.7.2 CI run: 114 passed, 0 failed, including headless physics building lifecycle and injected SaveFileStore write/copy/rename/delete failures. See [workflow run 53111484362](https://github.com/alishiri461/BARAHOOT/actions/runs/53111484362). This is not Windows GUI or Android device qualification.
 
 ## Open the project
 

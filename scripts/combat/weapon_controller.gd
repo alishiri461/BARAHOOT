@@ -8,28 +8,6 @@ signal shot_fired(weapon_id: StringName, hit: bool)
 signal reload_started(weapon_id: StringName)
 signal reload_completed(weapon_id: StringName)
 
-const WEAPONS := {
-	"pistol": {
-		"display_name": "Pistol",
-		"damage": 24.0,
-		"range": 55.0,
-		"fire_interval": 0.28,
-		"reload_time": 1.35,
-		"magazine_size": 12,
-		"starting_reserve": 48,
-		"spread_degrees": 0.0
-	},
-	"akm": {
-		"display_name": "AKM",
-		"damage": 18.0,
-		"range": 85.0,
-		"fire_interval": 0.095,
-		"reload_time": 2.15,
-		"magazine_size": 30,
-		"starting_reserve": 120,
-		"spread_degrees": 0.0
-	}
-}
 const MAX_RESERVE := 600
 const HIP_FOV := 70.0
 const AIM_FOV := 52.0
@@ -67,15 +45,15 @@ func _process(delta: float) -> void:
 			_finish_reload()
 
 func has_weapon() -> bool:
-	return WEAPONS.has(equipped_weapon_id)
+	return WeaponCatalog.contains(equipped_weapon_id)
 
 func equip_weapon(weapon_id: String) -> bool:
-	if not WEAPONS.has(weapon_id) or not is_instance_valid(owner_body) or not is_instance_valid(camera):
+	if not WeaponCatalog.contains(weapon_id) or not is_instance_valid(owner_body) or not is_instance_valid(camera):
 		return false
 	if equipped_weapon_id == weapon_id:
 		return true
 	equipped_weapon_id = weapon_id
-	var definition: Dictionary = WEAPONS[weapon_id]
+	var definition: Dictionary = WeaponCatalog.get_definition(weapon_id)
 	magazine_ammo = int(definition["magazine_size"])
 	reserve_ammo = int(definition["starting_reserve"])
 	is_reloading = false
@@ -109,7 +87,7 @@ func set_aiming(value: bool) -> void:
 func fire() -> bool:
 	if not has_weapon() or is_reloading or _fire_cooldown > 0.0 or magazine_ammo <= 0:
 		return false
-	var definition: Dictionary = WEAPONS[equipped_weapon_id]
+	var definition: Dictionary = WeaponCatalog.get_definition(equipped_weapon_id)
 	magazine_ammo -= 1
 	_fire_cooldown = float(definition["fire_interval"])
 	_show_muzzle_flash()
@@ -121,11 +99,11 @@ func fire() -> bool:
 func reload() -> bool:
 	if not has_weapon() or is_reloading or reserve_ammo <= 0:
 		return false
-	var capacity := int(WEAPONS[equipped_weapon_id]["magazine_size"])
+	var capacity := int(WeaponCatalog.get_definition(equipped_weapon_id)["magazine_size"])
 	if magazine_ammo >= capacity:
 		return false
 	is_reloading = true
-	_reload_remaining = float(WEAPONS[equipped_weapon_id]["reload_time"])
+	_reload_remaining = float(WeaponCatalog.get_definition(equipped_weapon_id)["reload_time"])
 	set_aiming(false)
 	reload_started.emit(StringName(equipped_weapon_id))
 	return true
@@ -194,7 +172,7 @@ func restore_save_snapshot(snapshot: Variant) -> bool:
 		return false
 	var magazine_value: Variant = snapshot.get("magazine_ammo", -1)
 	var reserve_value: Variant = snapshot.get("reserve_ammo", -1)
-	var capacity := int(WEAPONS[weapon_id]["magazine_size"])
+	var capacity := int(WeaponCatalog.get_definition(weapon_id)["magazine_size"])
 	if not NumericValidation.is_integer_value(magazine_value) or not NumericValidation.is_integer_value(reserve_value):
 		return false
 	if int(magazine_value) < 0 or int(magazine_value) > capacity or int(reserve_value) < 0 or int(reserve_value) > MAX_RESERVE:

@@ -113,8 +113,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		return
 	if _storage_open:
-		velocity.x = 0.0
-		velocity.z = 0.0
+		velocity = Vector3.ZERO
 		move_and_slide()
 		return
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
@@ -181,7 +180,7 @@ func drink_water() -> bool:
 	return true
 
 func select_building(building_type: String) -> bool:
-	if _is_dead or building_service == null or not BuildingCatalog.contains(building_type):
+	if _is_dead or _storage_open or building_service == null or not BuildingCatalog.contains(building_type):
 		return false
 	selected_building_type = building_type
 	building_selection_changed.emit(StringName(building_type))
@@ -224,7 +223,7 @@ func _update_build_preview() -> void:
 	building_service.update_preview(selected_building_type, world_position, rotation.y, valid)
 
 func place_selected_building() -> bool:
-	if _is_dead or building_service == null or selected_building_type.is_empty():
+	if _is_dead or _storage_open or building_service == null or selected_building_type.is_empty():
 		return false
 	var hit := _get_build_surface_hit()
 	if hit.is_empty():
@@ -241,7 +240,7 @@ func place_campfire() -> bool:
 	return place_selected_building()
 
 func dismantle_aimed_building() -> bool:
-	if _is_dead or building_service == null:
+	if _is_dead or _storage_open or building_service == null:
 		return false
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:

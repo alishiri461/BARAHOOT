@@ -12,7 +12,7 @@ The design separates domain policy, runtime scene construction, application orch
 |---|---|---|
 | Composition / Application | Build session, inject dependencies, coordinate save/load and lifecycle | `GameBootstrap` |
 | Player application facade | Player state, command dispatch, interaction and player snapshot | `PlayerController` |
-| Player locomotion | Movement, jump, camera look and input interpretation | `PlayerMotor` |
+| Player locomotion | Movement, jump, camera look and input interpretation | `PlayerMotor` |\n| Player combat | Firearm state, aim, hitscan, reload and weapon presentation | `WeaponController`, `WeaponCatalog` |
 | Domain | Item identity, inventory, crafting, survival, progression and enemy rules | `ItemCatalog`, `InventoryService`, `CraftingService`, `SurvivalComponent`, `QuestService`, `EnemyController` |
 | Building domain/application | Stable definitions, collision policy, scene construction, placement/removal, storage | `BuildingCatalog`, `BuildingPlacementValidator`, `BuildingFactory`, `BuildingService`, `StorageContainer` |
 | World composition | Spawn resources/enemies, own world registry and navigation region | `WorldBuilder`, `WorldRegistry` |
@@ -26,7 +26,7 @@ The design separates domain policy, runtime scene construction, application orch
 - `BuildingFactory` constructs nodes but does not decide whether placement is legal or consume inventory.
 - `BuildingPlacementValidator` performs read-only geometry checks and has no inventory side effects.
 - `BuildingService` coordinates placement, kit consumption, dismantle refunds, snapshots and navigation-change notifications.
-- `PlayerMotor` owns locomotion and camera input; `PlayerController` retains gameplay command orchestration.
+- `PlayerMotor` owns locomotion and camera input; `WeaponController` owns firearm runtime state/presentation; `WeaponCatalog` owns static firearm definitions; `PlayerController` retains gameplay command orchestration.
 - Inventory transfers and crafting use candidate-state commits. Failed transfers leave both inventories unchanged.
 - Signals announce completed state changes; direct typed references are used for local command calls.
 - Item, resource, building and enemy IDs are persistent data contracts. Renaming them requires migration.

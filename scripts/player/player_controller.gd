@@ -5,6 +5,8 @@ signal inventory_changed(snapshot: Dictionary)
 signal resource_gathered(item_id: String, amount: int)
 signal crafted(recipe_id: StringName, output_item_id: StringName, amount: int)
 signal player_died
+signal storage_opened(storage: StorageContainer)
+signal building_selection_changed(building_type: StringName)
 
 @export_category("Movement")
 @export var walk_speed := 4.0
@@ -28,14 +30,17 @@ var crafting: CraftingService
 var touch_controls: TouchControls
 var building_service: BuildingService
 var progression: QuestService
+var motor: PlayerMotor
+var selected_building_type := ""
 var _tool_pivot: Node3D
 var _equipped_tool_id := ""
-var _gravity := float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 var _attack_cooldown := 0.0
 var _is_dead := false
 
 func _ready() -> void:
 	add_to_group("player")
+	motor = PlayerMotor.new()
+	motor.configure(self, camera_pivot, walk_speed, sprint_speed, acceleration, deceleration, jump_velocity, mouse_sensitivity)
 	survival = SurvivalComponent.new()
 	survival.name = "Survival"
 	add_child(survival)
@@ -91,48 +96,27 @@ func _build_tool_visual() -> void:
 	_tool_pivot.add_child(axe_head)
 
 func _process(_delta: float) -> void:
-	if _is_dead or not is_instance_valid(touch_controls):
+	if _is_dead or motor == null:
 		return
-	var look_delta := touch_controls.consume_look_delta()
-	if look_delta != Vector2.ZERO:
-		rotate_y(-look_delta.x * mouse_sensitivity)
-		camera_pivot.rotate_x(-look_delta.y * mouse_sensitivity)
-		camera_pivot.rotation.x = clampf(camera_pivot.rotation.x, deg_to_rad(-65.0), deg_to_rad(55.0))
+	motor.touch_controls = touch_controls
+	motor.process_look()
+	if not selected_building_type.is_empty():
+		_update_build_preview()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_dead:
 		return
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.relative.x * mouse_sensitivity)
-		camera_pivot.rotate_x(-event.relative.y * mouse_sensitivity)
-		camera_pivot.rotation.x = clampf(camera_pivot.rotation.x, deg_to_rad(-65.0), deg_to_rad(55.0))
-	elif event.is_action_pressed("ui_cancel") and not OS.has_feature("mobile"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if motor != null:
+		motor.handle_input(event)
 
 func _physics_process(delta: float) -> void:
 	if _is_dead:
 		velocity = Vector3.ZERO
 		return
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
-	var jump_pressed := Input.is_action_just_pressed("jump") or _consume_touch_action(&"jump")
-	if not is_on_floor():
-		velocity.y -= _gravity * delta
-	elif jump_pressed:
-		velocity.y = jump_velocity
-	var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
-	if is_instance_valid(touch_controls):
-		var touch_vector := touch_controls.get_move_vector()
-		if touch_vector.length_squared() > input_vector.length_squared():
-			input_vector = touch_vector
-	var direction := (global_basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
-	var sprinting := Input.is_action_pressed("sprint") or (is_instance_valid(touch_controls) and touch_controls.sprint_pressed)
-	var speed := sprint_speed if sprinting else walk_speed
-	var target_velocity := direction * speed
-	var rate := acceleration if input_vector.length_squared() > 0.0 else deceleration
-	velocity.x = move_toward(velocity.x, target_velocity.x, rate * delta)
-	velocity.z = move_toward(velocity.z, target_velocity.z, rate * delta)
+	if motor != null:
+		motor.touch_controls = touch_controls
+		motor.physics_step(delta)
 	if Input.is_action_just_pressed("interact") or _consume_touch_action(&"interact"):
 		_interact()
 	if Input.is_action_just_pressed("attack") or _consume_touch_action(&"attack"):
@@ -145,7 +129,6 @@ func _physics_process(delta: float) -> void:
 		crafting.craft("bandage")
 	if Input.is_action_just_pressed("use_bandage"):
 		use_bandage()
-	move_and_slide()
 
 func _consume_touch_action(action: StringName) -> bool:
 	return is_instance_valid(touch_controls) and touch_controls.consume_action(action)
@@ -191,25 +174,67 @@ func drink_water() -> bool:
 	survival.consume_food(0.0, 45.0)
 	return true
 
-func place_campfire() -> bool:
-	if _is_dead or building_service == null or not inventory.has_item("campfire_kit"):
+func select_building(building_type: String) -> bool:
+	if _is_dead or building_service == null or not BuildingCatalog.contains(building_type):
 		return false
+	selected_building_type = building_type
+	building_selection_changed.emit(StringName(building_type))
+	return true
+
+func cancel_building_selection() -> void:
+	selected_building_type = ""
+	if building_service != null:
+		building_service.hide_preview()
+	building_selection_changed.emit(&"")
+
+func _get_build_surface_hit() -> Dictionary:
 	var camera := get_viewport().get_camera_3d()
-	if camera == null:
-		return false
+	if camera == null or get_world_3d() == null:
+		return {}
 	var start := camera.global_position
 	var finish := start + -camera.global_basis.z * 8.0
 	var query := PhysicsRayQueryParameters3D.create(start, finish)
 	query.exclude = [get_rid()]
+	query.collision_mask = 1
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
-		return false
+		return {}
 	var surface := hit.get("collider") as Node
 	if surface == null or not surface.is_in_group("build_surfaces"):
-		return false
-	return building_service.place_campfire(hit["position"], inventory)
+		return {}
+	return hit
 
-func dismantle_aimed_campfire() -> bool:
+func _update_build_preview() -> void:
+	if building_service == null or selected_building_type.is_empty():
+		return
+	var hit := _get_build_surface_hit()
+	if hit.is_empty():
+		building_service.hide_preview()
+		return
+	var world_position: Vector3 = hit["position"]
+	var item_id := BuildingCatalog.item_id(selected_building_type)
+	var has_materials := inventory.has_item(item_id)
+	var valid := has_materials and building_service.can_place_building(selected_building_type, world_position, rotation.y, get_rid())
+	building_service.update_preview(selected_building_type, world_position, rotation.y, valid)
+
+func place_selected_building() -> bool:
+	if _is_dead or building_service == null or selected_building_type.is_empty():
+		return false
+	var hit := _get_build_surface_hit()
+	if hit.is_empty():
+		return false
+	var placed := building_service.place_building(selected_building_type, hit["position"], rotation.y, inventory, get_rid())
+	if placed and not inventory.has_item(BuildingCatalog.item_id(selected_building_type)):
+		cancel_building_selection()
+	return placed
+
+func place_campfire() -> bool:
+	if selected_building_type != "campfire":
+		if not select_building("campfire"):
+			return false
+	return place_selected_building()
+
+func dismantle_aimed_building() -> bool:
 	if _is_dead or building_service == null:
 		return false
 	var camera := get_viewport().get_camera_3d()
@@ -220,10 +245,11 @@ func dismantle_aimed_campfire() -> bool:
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return false
-	var target := hit.get("collider") as Node
-	if target == null or not target.is_in_group("buildings"):
-		return false
-	return building_service.dismantle_nearest_campfire(target.global_position, 0.8)
+	var target := hit.get("collider") as StaticBody3D
+	return target != null and target.is_in_group("buildings") and building_service.dismantle_building(target, inventory)
+
+func dismantle_aimed_campfire() -> bool:
+	return dismantle_aimed_building()
 
 func get_save_snapshot() -> Dictionary:
 	return {"position": [global_position.x, global_position.y, global_position.z], "rotation_y": rotation.y, "camera_pitch": camera_pivot.rotation.x, "equipped_tool": _equipped_tool_id, "inventory": inventory.get_snapshot(), "survival": survival.get_snapshot()}
@@ -252,7 +278,14 @@ func restore_save_snapshot(snapshot: Dictionary) -> bool:
 
 func _interact() -> void:
 	var target_node := _get_aim_target()
-	if target_node == null or not target_node.is_in_group("interactables") or not target_node.has_method("interact"):
+	if target_node == null:
+		return
+	if target_node.is_in_group("storage"):
+		var storage := target_node.get_node_or_null("StorageContainer") as StorageContainer
+		if storage != null:
+			storage_opened.emit(storage)
+		return
+	if not target_node.is_in_group("interactables") or not target_node.has_method("interact"):
 		return
 	if target_node is ResourceNode:
 		var resource_node := target_node as ResourceNode

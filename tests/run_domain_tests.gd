@@ -371,6 +371,8 @@ func _test_weapon_controller() -> void:
     _expect(int(weapon.get("magazine_ammo")) == 11, "Pistol shot consumes exactly one round")
     _expect(is_equal_approx(target.health, 76.0), "Pistol hitscan applies configured damage to the first damage receiver")
     _expect(not bool(weapon.call("fire")), "Pistol fire-rate gate rejects a shot during cooldown")
+    _expect(bool(weapon.call("equip_weapon", "akm")) and bool(weapon.call("equip_weapon", "pistol")), "weapon switching returns to a previously used weapon")
+    _expect(int(weapon.get("magazine_ammo")) == 11 and int(weapon.get("reserve_ammo")) == 48, "switching weapons preserves each weapon ammunition state")
     _expect(bool(weapon.call("reload")), "Pistol begins reload when magazine is not full")
     await create_timer(1.5).timeout
     _expect(not bool(weapon.get("is_reloading")) and int(weapon.get("magazine_ammo")) == 12 and int(weapon.get("reserve_ammo")) == 47, "Pistol reload transfers only the missing round")
@@ -380,12 +382,22 @@ func _test_weapon_controller() -> void:
     _expect(int(weapon.get("magazine_ammo")) == 29 and is_equal_approx(target.health, 58.0), "AKM consumes one round and applies its configured damage")
     var snapshot: Dictionary = weapon.call("get_save_snapshot")
     _expect(SaveContract.validate_weapon(snapshot), "weapon save snapshot satisfies persistence contract")
+    _expect(int(snapshot["ammo_by_weapon"]["pistol"]["magazine_ammo"]) == 12 and int(snapshot["ammo_by_weapon"]["akm"]["magazine_ammo"]) == 29, "save snapshot preserves independent ammunition for both weapons")
+    var restored_weapon := WEAPON_CONTROLLER_SCRIPT.new() as Node3D
+    root.add_child(restored_weapon)
+    restored_weapon.call("configure", player, camera)
+    _expect(bool(restored_weapon.call("restore_save_snapshot", snapshot)), "weapon controller restores current and holstered weapon ammunition")
+    _expect(int(restored_weapon.get("magazine_ammo")) == 29 and int(restored_weapon.get("reserve_ammo")) == 120, "weapon restore applies AKM magazine and reserve exactly")
     var invalid := snapshot.duplicate(true)
     invalid["magazine_ammo"] = 31
     _expect(not SaveContract.validate_weapon(invalid), "weapon save contract rejects magazine overflow")
     invalid = snapshot.duplicate(true)
     invalid["weapon_id"] = "unknown_weapon"
     _expect(not SaveContract.validate_weapon(invalid), "weapon save contract rejects unknown weapon IDs")
+    invalid = snapshot.duplicate(true)
+    invalid["ammo_by_weapon"]["pistol"]["magazine_ammo"] = 13
+    _expect(not SaveContract.validate_weapon(invalid), "weapon save contract rejects invalid holstered weapon ammunition")
+    restored_weapon.free()
     weapon.free()
     player.free()
     target.free()

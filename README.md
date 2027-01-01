@@ -10,7 +10,7 @@ Third-person offline survival for Android, built with Godot 4.7.2 and GDScript.
 
 The base-building loop now includes Campfire, Wooden Wall and Storage Crate, type-specific placement validation, green/red placement preview, kit refunds on safe dismantle, persistent storage contents and storage transfer UI. NavigationMesh is rebaked asynchronously from static collider geometry after world/building changes. Enemy position, health, defeated state and attack cooldown are persisted; a defeated hostile grants one Fiber.
 
-Primitive geometry remains an engineering placeholder. This is not a complete commercial game and is not Production Qualified. Windows GUI QA, physical Android export/device QA, performance profiling, final art/animation/audio and release packaging remain open.
+Pistol and AKM now have a data-driven hitscan/ammo/reload runtime and procedural camera-attached placeholder meshes. The authored Player remains a capsule placeholder with no humanoid skeleton, hand sockets or animation clips; third-person grip/alignment and animation qualification remain blocked. This is not a complete commercial game and is not Production Qualified. Windows GUI QA, physical Android export/device QA, performance profiling, final art/animation/audio and release packaging remain open.
 
 ## Architecture
 
@@ -72,7 +72,7 @@ With Godot 4.7.2 installed and the project imported, run:
 godot --headless --path . --script res://tests/run_domain_tests.gd
 ```
 
-The test runner includes domain invariants, inventory transfer, storage persistence, building placement/collision/refund and building snapshot restore. Latest verified Godot 4.7.2 CI run: 114 passed, 0 failed, including headless physics building lifecycle and injected SaveFileStore write/copy/rename/delete failures. See [workflow run 53111484362](https://github.com/alishiri461/BARAHOOT/actions/runs/53111484362). This is not Windows GUI or Android device qualification.
+The test runner includes domain invariants, inventory transfer, storage persistence, building placement/collision/refund and building snapshot restore. Historical verified baseline before the Player/Combat implementation: 130 passed, 0 failed in [workflow run 53113826775](https://github.com/alishiri461/BARAHOOT/actions/runs/53113826775). The firearm regression additions on the current feature branch require a fresh CI run; no current-branch pass is claimed. This is not Windows GUI or Android device qualification.
 
 ## Open the project
 

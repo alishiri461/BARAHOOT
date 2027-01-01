@@ -37,6 +37,8 @@ var weapon_controller: WeaponController
 var selected_building_type := ""
 var _tool_pivot: Node3D
 var _equipped_tool_id := ""
+var _hit_reaction_offset := 0.0
+var _applied_hit_reaction_offset := 0.0
 var _is_dead := false
 
 func _ready() -> void:
@@ -112,6 +114,10 @@ func _process(_delta: float) -> void:
 		return
 	motor.touch_controls = touch_controls
 	motor.process_look()
+	var previous_hit_offset := _applied_hit_reaction_offset
+	_hit_reaction_offset = move_toward(_hit_reaction_offset, 0.0, 0.32 * get_process_delta_time())
+	_applied_hit_reaction_offset = _hit_reaction_offset
+	camera_pivot.rotation.x = clampf(camera_pivot.rotation.x + _hit_reaction_offset - previous_hit_offset, deg_to_rad(-65.0), deg_to_rad(55.0))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_dead:
@@ -176,7 +182,7 @@ func equip_stone_axe() -> bool:
 func receive_damage(amount: float) -> void:
 	if survival != null and not _is_dead and amount > 0.0:
 		survival.apply_damage(amount)
-		camera_pivot.rotation.x = clampf(camera_pivot.rotation.x - 0.025, deg_to_rad(-65.0), deg_to_rad(55.0))
+		_hit_reaction_offset = clampf(_hit_reaction_offset - 0.035, -0.12, 0.0)
 
 func use_bandage() -> bool:
 	return interactor != null and interactor.use_bandage()

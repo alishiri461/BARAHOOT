@@ -17,6 +17,7 @@ var camera: Camera3D
 var equipped_weapon_id := ""
 var magazine_ammo := 0
 var reserve_ammo := 0
+var _ammo_by_weapon: Dictionary = {}
 var is_aiming := false
 var is_reloading := false
 var _fire_cooldown := 0.0
@@ -52,10 +53,16 @@ func equip_weapon(weapon_id: String) -> bool:
 		return false
 	if equipped_weapon_id == weapon_id:
 		return true
+	_store_current_ammo()
 	equipped_weapon_id = weapon_id
 	var definition: Dictionary = WeaponCatalog.get_definition(weapon_id)
-	magazine_ammo = int(definition["magazine_size"])
-	reserve_ammo = int(definition["starting_reserve"])
+	if _ammo_by_weapon.has(weapon_id):
+		magazine_ammo = int(_ammo_by_weapon[weapon_id].get("magazine_ammo", definition["magazine_size"]))
+		reserve_ammo = int(_ammo_by_weapon[weapon_id].get("reserve_ammo", definition["starting_reserve"]))
+	else:
+		magazine_ammo = int(definition["magazine_size"])
+		reserve_ammo = int(definition["starting_reserve"])
+	_store_current_ammo()
 	is_reloading = false
 	_reload_remaining = 0.0
 	is_aiming = false
@@ -66,6 +73,7 @@ func equip_weapon(weapon_id: String) -> bool:
 	return true
 
 func holster() -> void:
+	_store_current_ammo()
 	equipped_weapon_id = ""
 	is_aiming = false
 	is_reloading = false
@@ -89,6 +97,7 @@ func fire() -> bool:
 		return false
 	var definition: Dictionary = WeaponCatalog.get_definition(equipped_weapon_id)
 	magazine_ammo -= 1
+	_store_current_ammo()
 	_fire_cooldown = float(definition["fire_interval"])
 	_show_muzzle_flash()
 	var hit := _perform_hitscan(float(definition["range"]), float(definition["damage"]))
@@ -117,6 +126,7 @@ func _finish_reload() -> void:
 	var transferred := mini(needed, reserve_ammo)
 	magazine_ammo += transferred
 	reserve_ammo -= transferred
+	_store_current_ammo()
 	is_reloading = false
 	_reload_remaining = 0.0
 	_emit_ammo()
@@ -158,7 +168,8 @@ func get_save_snapshot() -> Dictionary:
 	return {
 		"weapon_id": equipped_weapon_id,
 		"magazine_ammo": magazine_ammo,
-		"reserve_ammo": reserve_ammo
+		"reserve_ammo": reserve_ammo,
+		"ammo_by_weapon": _ammo_by_weapon.duplicate(true)
 	}
 
 func restore_save_snapshot(snapshot: Variant) -> bool:
@@ -181,13 +192,44 @@ func restore_save_snapshot(snapshot: Variant) -> bool:
 		return false
 	if int(magazine_value) < 0 or int(magazine_value) > capacity or int(reserve_value) < 0 or int(reserve_value) > MAX_RESERVE:
 		return false
+	var ammo_map: Variant = snapshot.get("ammo_by_weapon", {})
+	if not _validate_ammo_map(ammo_map):
+		return false
+	_ammo_by_weapon = ammo_map.duplicate(true)
+	_ammo_by_weapon[weapon_id] = {"magazine_ammo": int(magazine_value), "reserve_ammo": int(reserve_value)}
 	if not equip_weapon(weapon_id):
 		return false
 	magazine_ammo = int(magazine_value)
 	reserve_ammo = int(reserve_value)
+	_store_current_ammo()
 	is_reloading = false
 	is_aiming = false
 	_emit_ammo()
+	return true
+
+
+func _store_current_ammo() -> void:
+	if not WeaponCatalog.contains(equipped_weapon_id):
+		return
+	_ammo_by_weapon[equipped_weapon_id] = {
+		"magazine_ammo": magazine_ammo,
+		"reserve_ammo": reserve_ammo
+	}
+
+func _validate_ammo_map(value: Variant) -> bool:
+	if not value is Dictionary:
+		return false
+	for weapon_id in value:
+		if not WeaponCatalog.contains(String(weapon_id)) or not value[weapon_id] is Dictionary:
+			return false
+		var definition := WeaponCatalog.get_definition(String(weapon_id))
+		var saved_magazine: Variant = value[weapon_id].get("magazine_ammo", -1)
+		var saved_reserve: Variant = value[weapon_id].get("reserve_ammo", -1)
+		if not NumericValidation.is_integer_value(saved_magazine) or not NumericValidation.is_integer_value(saved_reserve):
+			return false
+		if int(saved_magazine) < 0 or int(saved_magazine) > int(definition["magazine_size"]) or int(saved_reserve) < 0 or int(saved_reserve) > MAX_RESERVE:
+			return false
+
 	return true
 
 func _build_weapon_visual(weapon_id: String) -> void:

@@ -29,6 +29,7 @@ func _run() -> void:
 	_test_save_manager_failure_recovery()
 	_test_resource_snapshot_contract()
 	_test_quest_progression()
+	_test_enemy_snapshot_restore()
 	_test_world_clock()
 	print("BARAHOOT DOMAIN TESTS: %d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -217,6 +218,32 @@ func _test_quest_progression() -> void:
 	_expect(not QuestService.validate_snapshot(inconsistent), "progression validator rejects inconsistent snapshots")
 	var json_progression := {"current_index": 0.0, "counts": {"wood": 0.0, "stone": 0.0}, "completed": {}}
 	_expect(QuestService.validate_snapshot(json_progression), "progression validator accepts JSON-decoded integral floats")
+
+func _test_enemy_snapshot_restore() -> void:
+	var enemy := EnemyController.new()
+	enemy.entity_id = "enemy_test_01"
+	var snapshot := {
+		"id": "enemy_test_01",
+		"archetype_id": "hostile_basic",
+		"position": [2.0, 1.0, -3.0],
+		"health": 30.0,
+		"attack_cooldown_remaining": 0.65
+	}
+	_expect(enemy.can_restore_save_snapshot(snapshot), "enemy accepts a valid archetype and cooldown snapshot")
+	_expect(enemy.restore_save_snapshot(snapshot), "enemy restores health, transform and combat cooldown")
+	_expect(is_equal_approx(enemy.health, 30.0) and is_equal_approx(float(enemy.get_save_snapshot()["attack_cooldown_remaining"]), 0.65), "enemy snapshot roundtrip preserves combat cooldown")
+	var invalid_cooldown := snapshot.duplicate(true)
+	invalid_cooldown["attack_cooldown_remaining"] = 5.0
+	_expect(not enemy.can_restore_save_snapshot(invalid_cooldown), "enemy rejects cooldown beyond its attack interval")
+	var loot: Dictionary = {}
+	enemy.loot_dropped.connect(func(item_id: String, amount: int) -> void:
+		loot["item"] = item_id
+		loot["amount"] = amount
+	)
+	enemy.receive_damage(enemy.health)
+	_expect(String(loot.get("item", "")) == "fiber" and int(loot.get("amount", 0)) == 1, "defeated hostile emits the configured Fiber loot reward")
+	_expect(enemy.get_save_snapshot()["health"] == 0.0, "defeated hostile snapshot records zero health")
+	enemy.free()
 
 func _test_world_clock() -> void:
 	var clock := WorldClock.new()

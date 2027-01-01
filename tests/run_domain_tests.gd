@@ -34,6 +34,7 @@ func _run() -> void:
     await _test_building_runtime()
     _test_crafting()
     _test_survival_consumables()
+    await _test_player_interactor_consumables()
     _test_save_contract()
     _test_save_manager_filesystem()
     _test_save_manager_failure_recovery()
@@ -200,6 +201,32 @@ func _test_crafting() -> void:
     _expect(gated_crafting.is_recipe_unlocked("campfire"), "campfire unlocks after enemy defeat")
     _expect(gated_crafting.is_recipe_unlocked("wooden_wall") and gated_crafting.is_recipe_unlocked("storage_crate"), "base building recipes unlock after the stone axe objective")
     _expect(gated_crafting.can_craft("campfire") == false, "campfire crafting still requires its resource costs")
+
+func _test_player_interactor_consumables() -> void:
+    var player_scene := load("res://scenes/player/player.tscn") as PackedScene
+    _expect(player_scene != null, "player scene is available for interactor integration tests")
+    if player_scene == null:
+        return
+    var player := player_scene.instantiate() as PlayerController
+    root.add_child(player)
+    await process_frame
+    player.survival.health = 50.0
+    player.survival.hunger = 40.0
+    player.survival.thirst = 30.0
+    player.inventory.add_item("bandage", 1)
+    player.inventory.add_item("dried_dates", 1)
+    player.inventory.add_item("water_flask", 1)
+    _expect(player.interactor.use_bandage(), "PlayerInteractor consumes a bandage when injured")
+    _expect(is_equal_approx(player.survival.health, 85.0) and not player.inventory.has_item("bandage"), "bandage effect and inventory debit are applied together")
+    _expect(player.interactor.eat_dates(), "PlayerInteractor consumes dried dates")
+    _expect(is_equal_approx(player.survival.hunger, 75.0) and is_equal_approx(player.survival.thirst, 35.0), "dried dates restore configured hunger and hydration")
+    _expect(player.interactor.drink_water(), "PlayerInteractor consumes a water flask")
+    _expect(is_equal_approx(player.survival.thirst, 80.0) and not player.inventory.has_item("water_flask"), "water restores thirst and consumes one flask")
+    _expect(not player.interactor.use_bandage(), "PlayerInteractor rejects consumables that are not in inventory")
+    player.survival.apply_damage(100.0)
+    _expect(not player.interactor.eat_dates() and not player.interactor.drink_water(), "dead players cannot consume food or water")
+    player.queue_free()
+    await process_frame
 
 func _test_survival_consumables() -> void:
     var survival := SurvivalComponent.new()

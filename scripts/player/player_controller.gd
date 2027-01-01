@@ -32,11 +32,10 @@ var touch_controls: TouchControls
 var building_service: BuildingService
 var progression: QuestService
 var motor: PlayerMotor
+var interactor: PlayerInteractor
 var selected_building_type := ""
-var _storage_open := false
 var _tool_pivot: Node3D
 var _equipped_tool_id := ""
-var _attack_cooldown := 0.0
 var _is_dead := false
 
 func _ready() -> void:
@@ -48,6 +47,11 @@ func _ready() -> void:
 	add_child(survival)
 	survival.died.connect(_on_died)
 	inventory.changed.connect(func(snapshot: Dictionary) -> void: inventory_changed.emit(snapshot))
+	interactor = PlayerInteractor.new()
+	interactor.configure(self, inventory, survival, Callable(self, "is_dead"), Callable(self, "is_tool_equipped"), interaction_distance, melee_damage, bandage_heal_amount)
+	interactor.resource_gathered.connect(func(item_id: String, amount: int) -> void: resource_gathered.emit(item_id, amount))
+	interactor.storage_opened.connect(func(storage: StorageContainer) -> void: storage_opened.emit(storage))
+	interactor.storage_closed.connect(func() -> void: storage_closed.emit())
 	_create_crafting_service()
 	_build_tool_visual()
 	if not OS.has_feature("mobile"):
@@ -98,7 +102,7 @@ func _build_tool_visual() -> void:
 	_tool_pivot.add_child(axe_head)
 
 func _process(_delta: float) -> void:
-	if _is_dead or _storage_open or motor == null:
+	if _is_dead or interactor.is_storage_open() or motor == null:
 		return
 	motor.touch_controls = touch_controls
 	motor.process_look()
@@ -117,16 +121,16 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		move_and_slide()
 		return
-	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	interactor.physics_step(delta)
 	if motor != null:
 		motor.touch_controls = touch_controls
 		motor.physics_step(delta)
 	if not selected_building_type.is_empty():
 		_update_build_preview()
 	if Input.is_action_just_pressed("interact") or _consume_touch_action(&"interact"):
-		_interact()
+		interactor.interact()
 	if Input.is_action_just_pressed("attack") or _consume_touch_action(&"attack"):
-		_attack()
+		interactor.attack()
 	if Input.is_action_just_pressed("craft_axe"):
 		crafting.craft("stone_axe")
 	if Input.is_action_just_pressed("craft_campfire"):
@@ -157,28 +161,13 @@ func receive_damage(amount: float) -> void:
 		survival.apply_damage(amount)
 
 func use_bandage() -> bool:
-	if _is_dead or survival.health >= survival.max_health or not inventory.has_item("bandage"):
-		return false
-	if not inventory.remove_item("bandage", 1):
-		return false
-	survival.restore_health(bandage_heal_amount)
-	return true
+	return interactor != null and interactor.use_bandage()
 
 func eat_dates() -> bool:
-	if _is_dead or (survival.hunger >= 100.0 and survival.thirst >= 100.0) or not inventory.has_item("dried_dates"):
-		return false
-	if not inventory.remove_item("dried_dates", 1):
-		return false
-	survival.consume_food(35.0, 5.0)
-	return true
+	return interactor != null and interactor.eat_dates()
 
 func drink_water() -> bool:
-	if _is_dead or survival.thirst >= 100.0 or not inventory.has_item("water_flask"):
-		return false
-	if not inventory.remove_item("water_flask", 1):
-		return false
-	survival.consume_food(0.0, 45.0)
-	return true
+	return interactor != null and interactor.drink_water()
 
 func select_building(building_type: String) -> bool:
 	if _is_dead or _storage_open or building_service == null or not BuildingCatalog.contains(building_type):
@@ -272,6 +261,7 @@ func restore_save_snapshot(snapshot: Dictionary) -> bool:
 	if not survival.restore_snapshot(snapshot["survival"]):
 		return false
 	inventory = inventory_candidate
+	interactor.set_inventory(inventory)
 	inventory.changed.connect(func(state: Dictionary) -> void: inventory_changed.emit(state))
 	_create_crafting_service()
 	global_position = Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
@@ -285,59 +275,8 @@ func restore_save_snapshot(snapshot: Dictionary) -> bool:
 	return true
 
 func close_storage() -> void:
-	if not _storage_open:
-		return
-	_storage_open = false
-	storage_closed.emit()
-
-func _interact() -> void:
-	var target_node := _get_aim_target()
-	if target_node == null:
-		return
-	if target_node.is_in_group("storage"):
-		var storage := target_node.get_node_or_null("StorageContainer") as StorageContainer
-		if storage != null:
-			_storage_open = true
-			storage_opened.emit(storage)
-		return
-	if not target_node.is_in_group("interactables") or not target_node.has_method("interact"):
-		return
-	if target_node is ResourceNode:
-		var resource_node := target_node as ResourceNode
-		var expected_amount := resource_node.yield_amount
-		if resource_node.resource_id == "wood" and is_tool_equipped():
-			expected_amount += 1
-		if not inventory.can_add_item(resource_node.resource_id, expected_amount):
-			return
-	var result: Dictionary = target_node.interact(self)
-	if result.get("ok", false):
-		var item_id := String(result.get("item", ""))
-		var amount := int(result.get("amount", 0))
-		if item_id == "wood" and is_tool_equipped():
-			amount += 1
-		if inventory.add_item(item_id, amount):
-			resource_gathered.emit(item_id, amount)
-		else:
-			push_error("Resource interaction violated inventory preflight invariant.")
-
-func _attack() -> void:
-	if _attack_cooldown > 0.0:
-		return
-	_attack_cooldown = 0.55
-	var target_node := _get_aim_target()
-	if target_node != null and target_node.is_in_group("enemies") and target_node.has_method("receive_damage"):
-		target_node.receive_damage(melee_damage * (2.2 if is_tool_equipped() else 1.0))
-
-func _get_aim_target() -> Node3D:
-	var camera := get_viewport().get_camera_3d()
-	if camera == null:
-		return null
-	var start := camera.global_position
-	var finish := start + -camera.global_basis.z * interaction_distance
-	var query := PhysicsRayQueryParameters3D.create(start, finish)
-	query.exclude = [get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	return hit.get("collider") as Node3D if not hit.is_empty() else null
+	if interactor != null:
+		interactor.close_storage()
 
 func _on_died() -> void:
 	_is_dead = true

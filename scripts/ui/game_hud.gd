@@ -8,6 +8,7 @@ signal pause_requested
 
 var _player: PlayerController
 var _status_label: Label
+var _weapon_label: Label
 var _inventory_label: Label
 var _message_label: Label
 var _objective_label: Label
@@ -38,6 +39,10 @@ func bind_player(player: PlayerController) -> void:
 	_player.player_died.connect(_on_player_died)
 	_player.storage_opened.connect(_on_storage_opened)
 	_player.storage_closed.connect(_on_storage_closed)
+	if _player.weapon_controller != null:
+		_player.weapon_controller.ammo_changed.connect(_on_weapon_ammo_changed)
+		_player.weapon_controller.weapon_changed.connect(_on_weapon_changed)
+		_on_weapon_ammo_changed(_player.weapon_controller.magazine_ammo, _player.weapon_controller.reserve_ammo, 0)
 	_on_inventory_changed(_player.inventory.get_snapshot())
 	_refresh_status()
 	if _player.is_dead():
@@ -117,6 +122,26 @@ func _build_layout() -> void:
 	_status_label = Label.new()
 	_status_label.text = "HEALTH 100   HUNGER 100   THIRST 100"
 	column.add_child(_status_label)
+	_weapon_label = Label.new()
+	_weapon_label.text = "WEAPON NONE  |  AMMO 0 / 0"
+	column.add_child(_weapon_label)
+	var weapon_row := HBoxContainer.new()
+	weapon_row.add_theme_constant_override("separation", 6)
+	column.add_child(weapon_row)
+	for weapon_id in ["pistol", "akm"]:
+		var weapon_button := Button.new()
+		weapon_button.text = "Equip Pistol [5]" if weapon_id == "pistol" else "Equip AKM [6]"
+		weapon_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		weapon_button.pressed.connect(_on_equip_weapon_pressed.bind(weapon_id))
+		weapon_row.add_child(weapon_button)
+	var reload_button := Button.new()
+	reload_button.text = "Reload [R]"
+	reload_button.pressed.connect(_on_reload_weapon_pressed)
+	weapon_row.add_child(reload_button)
+	var fire_button := Button.new()
+	fire_button.text = "Fire [LMB]"
+	fire_button.pressed.connect(_on_fire_weapon_pressed)
+	weapon_row.add_child(fire_button)
 	_objective_label = Label.new()
 	_objective_label.text = "OBJECTIVE  Gather 5 wood"
 	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -222,7 +247,7 @@ func _build_layout() -> void:
 	load_button.pressed.connect(func() -> void: load_requested.emit())
 	save_row.add_child(load_button)
 	var help := Label.new()
-	help.text = "WASD Move | Shift Sprint | Space Jump | E Gather | LMB Attack | 1/2/3 Craft | 4 Bandage | F5 Save | F9 Load | ESC Pause | Android: virtual controls"
+	help.text = "WASD Move | Shift Sprint | Space Jump | E Gather | 5 Pistol | 6 AKM | RMB Aim | LMB Fire/Attack | R Reload | F5 Save | F9 Load | ESC Pause"
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(help)
 
@@ -287,6 +312,34 @@ func _build_pause_overlay() -> void:
 	restart_button.text = "START NEW RUN"
 	restart_button.pressed.connect(func() -> void: restart_requested.emit())
 	column.add_child(restart_button)
+
+
+func _on_weapon_ammo_changed(current: int, reserve: int, capacity: int) -> void:
+	if _weapon_label == null:
+		return
+	var weapon_name := "NONE"
+	if is_instance_valid(_player) and _player.weapon_controller != null and _player.weapon_controller.has_weapon():
+		weapon_name = String(_player.weapon_controller.equipped_weapon_id).to_upper()
+	var effective_capacity := capacity
+	if effective_capacity <= 0 and is_instance_valid(_player) and _player.weapon_controller != null and _player.weapon_controller.has_weapon():
+		effective_capacity = 12 if _player.weapon_controller.equipped_weapon_id == "pistol" else 30
+	_weapon_label.text = "WEAPON %s  |  AMMO %d / %d  |  RESERVE %d" % [weapon_name, current, effective_capacity, reserve]
+
+func _on_weapon_changed(_weapon_id: StringName) -> void:
+	if is_instance_valid(_player) and _player.weapon_controller != null:
+		_on_weapon_ammo_changed(_player.weapon_controller.magazine_ammo, _player.weapon_controller.reserve_ammo, 0)
+
+func _on_equip_weapon_pressed(weapon_id: String) -> void:
+	if is_instance_valid(_player) and _player.weapon_controller != null and not _player.weapon_controller.equip_weapon(weapon_id):
+		show_message("WEAPON EQUIP FAILED")
+
+func _on_reload_weapon_pressed() -> void:
+	if is_instance_valid(_player) and _player.weapon_controller != null and not _player.weapon_controller.reload():
+		show_message("RELOAD UNAVAILABLE — check magazine and reserve.")
+
+func _on_fire_weapon_pressed() -> void:
+	if is_instance_valid(_player) and _player.weapon_controller != null and _player.weapon_controller.has_weapon():
+		_player.weapon_controller.fire()
 
 func _on_inventory_changed(snapshot: Dictionary) -> void:
 	var entries: Array[String] = []

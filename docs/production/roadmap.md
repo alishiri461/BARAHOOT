@@ -22,7 +22,7 @@
 - [x] Inject temporary-write, backup-copy, rename and primary-delete failures in regression tests
 - [ ] Verify crash durability and filesystem behavior on target platforms
 - [ ] Add prepared/rollback restore transaction across all live subsystems
-- [ ] Execute Windows GUI and physical Android QA
+- [x] Add WeaponCatalog and runtime Pistol/AKM equip, aim, hitscan, ammo and reload foundation\n- [x] Persist and validate Pistol/AKM ammo state\n- [x] Add automated firearm state, hitscan damage and reload regression coverage (CI pending)\n- [ ] Execute Windows GUI Player/Combat QA with screenshots and logs\n- [ ] Integrate final humanoid rig, hand sockets and authored locomotion/weapon/hit-reaction animations\n- [ ] Qualify Pistol/AKM alignment and two-hand contact from front/side/rear views\n- [ ] Execute Windows GUI and physical Android QA
 
 ## MVP gameplay implementation
 

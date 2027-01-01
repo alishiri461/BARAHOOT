@@ -33,9 +33,12 @@ var building_service: BuildingService
 var progression: QuestService
 var motor: PlayerMotor
 var interactor: PlayerInteractor
+var weapon_controller: WeaponController
 var selected_building_type := ""
 var _tool_pivot: Node3D
 var _equipped_tool_id := ""
+var _hit_reaction_offset := 0.0
+var _applied_hit_reaction_offset := 0.0
 var _is_dead := false
 
 func _ready() -> void:
@@ -54,6 +57,11 @@ func _ready() -> void:
 	interactor.storage_closed.connect(func() -> void: storage_closed.emit())
 	_create_crafting_service()
 	_build_tool_visual()
+	weapon_controller = WeaponController.new()
+	weapon_controller.name = "WeaponController"
+	camera_pivot.add_child(weapon_controller)
+	var view_camera := camera_pivot.get_node_or_null("SpringArm3D/Camera3D") as Camera3D
+	weapon_controller.configure(self, view_camera)
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -106,6 +114,10 @@ func _process(_delta: float) -> void:
 		return
 	motor.touch_controls = touch_controls
 	motor.process_look()
+	var previous_hit_offset := _applied_hit_reaction_offset
+	_hit_reaction_offset = move_toward(_hit_reaction_offset, 0.0, 0.32 * get_process_delta_time())
+	_applied_hit_reaction_offset = _hit_reaction_offset
+	camera_pivot.rotation.x = clampf(camera_pivot.rotation.x + _hit_reaction_offset - previous_hit_offset, deg_to_rad(-65.0), deg_to_rad(55.0))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_dead:
@@ -129,8 +141,22 @@ func _physics_process(delta: float) -> void:
 		_update_build_preview()
 	if Input.is_action_just_pressed("interact") or _consume_touch_action(&"interact"):
 		interactor.interact()
-	if Input.is_action_just_pressed("attack") or _consume_touch_action(&"attack"):
-		interactor.attack()
+	var attack_pressed := Input.is_action_just_pressed("attack") or _consume_touch_action(&"attack")
+	if weapon_controller != null and weapon_controller.equipped_weapon_id == "akm" and Input.is_action_pressed("attack"):
+		weapon_controller.fire()
+	elif attack_pressed:
+		if weapon_controller != null and weapon_controller.has_weapon():
+			weapon_controller.fire()
+		else:
+			interactor.attack()
+	if weapon_controller != null:
+		weapon_controller.set_aiming(Input.is_action_pressed("aim_weapon"))
+		if Input.is_action_just_pressed("reload_weapon"):
+			weapon_controller.reload()
+		if Input.is_action_just_pressed("equip_pistol"):
+			weapon_controller.equip_weapon("pistol")
+		if Input.is_action_just_pressed("equip_akm"):
+			weapon_controller.equip_weapon("akm")
 	if Input.is_action_just_pressed("craft_axe"):
 		crafting.craft("stone_axe")
 	if Input.is_action_just_pressed("craft_campfire"):
@@ -157,8 +183,9 @@ func equip_stone_axe() -> bool:
 	return true
 
 func receive_damage(amount: float) -> void:
-	if survival != null and not _is_dead:
+	if survival != null and not _is_dead and amount > 0.0:
 		survival.apply_damage(amount)
+		_hit_reaction_offset = clampf(_hit_reaction_offset - 0.035, -0.12, 0.0)
 
 func use_bandage() -> bool:
 	return interactor != null and interactor.use_bandage()
@@ -247,7 +274,7 @@ func dismantle_aimed_campfire() -> bool:
 	return dismantle_aimed_building()
 
 func get_save_snapshot() -> Dictionary:
-	return {"position": [global_position.x, global_position.y, global_position.z], "rotation_y": rotation.y, "camera_pitch": camera_pivot.rotation.x, "equipped_tool": _equipped_tool_id, "inventory": inventory.get_snapshot(), "survival": survival.get_snapshot()}
+	return {"position": [global_position.x, global_position.y, global_position.z], "rotation_y": rotation.y, "camera_pitch": camera_pivot.rotation.x, "equipped_tool": _equipped_tool_id, "inventory": inventory.get_snapshot(), "survival": survival.get_snapshot(), "weapon": weapon_controller.get_save_snapshot() if weapon_controller != null else {}}
 
 func restore_save_snapshot(snapshot: Dictionary) -> bool:
 	if not SaveContract.validate_player(snapshot):
@@ -268,6 +295,8 @@ func restore_save_snapshot(snapshot: Dictionary) -> bool:
 	rotation.y = float(snapshot.get("rotation_y", 0.0))
 	camera_pivot.rotation.x = clampf(float(snapshot.get("camera_pitch", 0.0)), deg_to_rad(-65.0), deg_to_rad(55.0))
 	_equipped_tool_id = String(snapshot.get("equipped_tool", ""))
+	if weapon_controller != null and not weapon_controller.restore_save_snapshot(snapshot.get("weapon", {})):
+		return false
 	if _tool_pivot != null:
 		_tool_pivot.visible = is_tool_equipped()
 	_is_dead = survival.health <= 0.0

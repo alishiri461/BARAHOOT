@@ -1,6 +1,7 @@
 extends SceneTree
 ## Lightweight dependency-free domain regression suite.
 const SAVE_MANAGER_SCRIPT := preload("res://scripts/save/save_manager.gd")
+const WEAPON_CONTROLLER_SCRIPT := preload("res://scripts/combat/weapon_controller.gd")
 
 class WriteFailingStore extends SaveFileStore:
     func write_text(_path: String, _content: String) -> bool:
@@ -13,6 +14,11 @@ class RenameFailingStore extends SaveFileStore:
 class CopyFailingStore extends SaveFileStore:
     func copy_file(_source: String, _destination: String) -> int:
         return ERR_CANT_CREATE
+
+class TestDamageTarget extends StaticBody3D:
+    var health := 100.0
+    func receive_damage(amount: float) -> void:
+        health = maxf(0.0, health - amount)
 
 class RemoveFailingStore extends SaveFileStore:
     func remove_file(path: String) -> bool:
@@ -35,6 +41,7 @@ func _run() -> void:
     _test_crafting()
     _test_survival_consumables()
     await _test_player_interactor_consumables()
+    await _test_weapon_controller()
     _test_save_contract()
     _test_save_manager_filesystem()
     _test_save_manager_failure_recovery()
@@ -339,6 +346,61 @@ func _test_world_clock() -> void:
     _expect(not restored.restore_snapshot({"elapsed_seconds": INF}), "world clock rejects non-finite elapsed time")
     clock.free()
     restored.free()
+
+
+func _test_weapon_controller() -> void:
+    var player := CharacterBody3D.new()
+    var camera := Camera3D.new()
+    root.add_child(player)
+    player.add_child(camera)
+    var target := TestDamageTarget.new()
+    target.position = Vector3(0.0, 0.0, -5.0)
+    var target_shape := CollisionShape3D.new()
+    var sphere := SphereShape3D.new()
+    sphere.radius = 0.6
+    target_shape.shape = sphere
+    target.add_child(target_shape)
+    root.add_child(target)
+    var weapon := WEAPON_CONTROLLER_SCRIPT.new() as Node3D
+    root.add_child(weapon)
+    await physics_frame
+    weapon.call("configure", player, camera)
+    _expect(bool(weapon.call("equip_weapon", "pistol")), "weapon controller equips the Pistol definition")
+    _expect(int(weapon.get("magazine_ammo")) == 12 and int(weapon.get("reserve_ammo")) == 48, "Pistol starts with its configured magazine and reserve")
+    _expect(bool(weapon.call("fire")), "Pistol fires when equipped and ready")
+    _expect(int(weapon.get("magazine_ammo")) == 11, "Pistol shot consumes exactly one round")
+    _expect(is_equal_approx(target.health, 76.0), "Pistol hitscan applies configured damage to the first damage receiver")
+    _expect(not bool(weapon.call("fire")), "Pistol fire-rate gate rejects a shot during cooldown")
+    _expect(bool(weapon.call("equip_weapon", "akm")) and bool(weapon.call("equip_weapon", "pistol")), "weapon switching returns to a previously used weapon")
+    _expect(int(weapon.get("magazine_ammo")) == 11 and int(weapon.get("reserve_ammo")) == 48, "switching weapons preserves each weapon ammunition state")
+    _expect(bool(weapon.call("reload")), "Pistol begins reload when magazine is not full")
+    await create_timer(1.5).timeout
+    _expect(not bool(weapon.get("is_reloading")) and int(weapon.get("magazine_ammo")) == 12 and int(weapon.get("reserve_ammo")) == 47, "Pistol reload transfers only the missing round")
+    _expect(bool(weapon.call("equip_weapon", "akm")), "weapon controller equips the AKM definition")
+    _expect(int(weapon.get("magazine_ammo")) == 30 and int(weapon.get("reserve_ammo")) == 120, "AKM starts with its configured magazine and reserve")
+    _expect(bool(weapon.call("fire")), "AKM fires when equipped and ready")
+    _expect(int(weapon.get("magazine_ammo")) == 29 and is_equal_approx(target.health, 58.0), "AKM consumes one round and applies its configured damage")
+    var snapshot: Dictionary = weapon.call("get_save_snapshot")
+    _expect(SaveContract.validate_weapon(snapshot), "weapon save snapshot satisfies persistence contract")
+    _expect(int(snapshot["ammo_by_weapon"]["pistol"]["magazine_ammo"]) == 12 and int(snapshot["ammo_by_weapon"]["akm"]["magazine_ammo"]) == 29, "save snapshot preserves independent ammunition for both weapons")
+    var restored_weapon := WEAPON_CONTROLLER_SCRIPT.new() as Node3D
+    root.add_child(restored_weapon)
+    restored_weapon.call("configure", player, camera)
+    _expect(bool(restored_weapon.call("restore_save_snapshot", snapshot)), "weapon controller restores current and holstered weapon ammunition")
+    _expect(int(restored_weapon.get("magazine_ammo")) == 29 and int(restored_weapon.get("reserve_ammo")) == 120, "weapon restore applies AKM magazine and reserve exactly")
+    var invalid := snapshot.duplicate(true)
+    invalid["magazine_ammo"] = 31
+    _expect(not SaveContract.validate_weapon(invalid), "weapon save contract rejects magazine overflow")
+    invalid = snapshot.duplicate(true)
+    invalid["weapon_id"] = "unknown_weapon"
+    _expect(not SaveContract.validate_weapon(invalid), "weapon save contract rejects unknown weapon IDs")
+    invalid = snapshot.duplicate(true)
+    invalid["ammo_by_weapon"]["pistol"]["magazine_ammo"] = 13
+    _expect(not SaveContract.validate_weapon(invalid), "weapon save contract rejects invalid holstered weapon ammunition")
+    restored_weapon.free()
+    weapon.free()
+    player.free()
+    target.free()
 
 func _test_save_contract() -> void:
     var valid_player := {"position": [0.0, 1.0, -2.0], "rotation_y": 0.5, "camera_pitch": -0.2, "inventory": {"wood": 4, "bandage": 1, "dried_dates": 2, "water_flask": 1}, "survival": {"health": 75.0, "hunger": 90.0, "thirst": 80.0}}

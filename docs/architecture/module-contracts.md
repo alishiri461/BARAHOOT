@@ -6,7 +6,7 @@
 | ItemCatalog | Stable item IDs, category and stack limits | Static lookup by ID | Inventory quantities or UI labels |
 | NumericValidation | Finite integral-number checks for JSON values | `is_integer_value(value)` | Domain-specific bounds |
 | PlayerController | Player gameplay state and command orchestration | Gather, attack, craft, consume, select/place/dismantle, snapshot/restore | File IO or HUD construction |
-| PlayerMotor | Movement, jump, camera look and input mapping | `configure`, `physics_step`, `process_look`, `handle_input` | Inventory, combat, crafting or persistence |
+| PlayerMotor | Movement, jump, camera look and input mapping | `configure`, `physics_step`, `process_look`, `handle_input` | Inventory, firearm state, crafting or persistence |\n| WeaponCatalog | Stable firearm IDs and balance definitions | Static lookup by ID; defensive-copy definition | Runtime ammo, scene nodes, input, UI or persistence |\n| WeaponController | Player firearm state, hitscan dispatch and camera-attached weapon presentation | Equip/holster, aim, fire, reload, ammo snapshot/restore | Inventory, save-file IO, progression or HUD construction |
 | SurvivalComponent | Health, hunger and thirst simulation | Damage, stat changes, snapshot/restore | HUD layout or inventory |
 | InventoryService | Item stacks, capacity and atomic inventory operations | Add/remove/query/restore/apply_transaction/transfer_all_to | Recipe definitions, UI or save files |
 | CraftingService | Recipe definitions, unlock checks and output validation | `is_recipe_unlocked`, `can_craft`, `craft` | File IO or UI nodes |
@@ -39,7 +39,7 @@
 - Enemy snapshots contain unique stable IDs, a supported archetype and bounded health/cooldown.
 - Progression unlocks the Stone Axe after gathering thresholds, Campfire after defeating the hostile creature, and wall/storage recipes after the Stone Axe objective.
 - Save data is untrusted input. Validate schema, types, ranges, item IDs, resource registry, building transforms/contents, progression and enemy state before restore.
-- UI state is derived from domain snapshots and signals.
+- UI state is derived from domain snapshots and signals.\n- Firearm IDs are stable data contracts; WeaponCatalog owns Pistol/AKM balance. WeaponController validates magazine/reserve bounds and persists weapon ID and ammo state.\n- Hitscan damage is applied to the first physics-ray target/ancestor exposing `receive_damage`; the player body is excluded from the query.
 
 ## Cross-module communication
 

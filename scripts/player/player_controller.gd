@@ -100,8 +100,6 @@ func _process(_delta: float) -> void:
 		return
 	motor.touch_controls = touch_controls
 	motor.process_look()
-	if not selected_building_type.is_empty():
-		_update_build_preview()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_dead:
@@ -117,6 +115,8 @@ func _physics_process(delta: float) -> void:
 	if motor != null:
 		motor.touch_controls = touch_controls
 		motor.physics_step(delta)
+	if not selected_building_type.is_empty():
+		_update_build_preview()
 	if Input.is_action_just_pressed("interact") or _consume_touch_action(&"interact"):
 		_interact()
 	if Input.is_action_just_pressed("attack") or _consume_touch_action(&"attack"):

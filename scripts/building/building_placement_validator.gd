@@ -7,7 +7,8 @@ static func can_place(
     building_type: String,
     world_position: Vector3,
     rotation_y: float,
-    excluded_rid: RID
+    excluded_rid: RID,
+    ignore_existing_buildings: bool = false
 ) -> bool:
     if owner == null or owner.get_world_3d() == null:
         return false
@@ -32,7 +33,11 @@ static func can_place(
     var overlaps := owner.get_world_3d().direct_space_state.intersect_shape(query, 32)
     for overlap in overlaps:
         var collider: Object = overlap.get("collider")
-        if collider is Node and (collider as Node).is_in_group("build_surfaces"):
-            continue
+        if collider is Node:
+            var collider_node := collider as Node
+            if collider_node.is_in_group("build_surfaces") or collider_node.is_in_group("player"):
+                continue
+            if ignore_existing_buildings and collider_node.is_in_group("buildings"):
+                continue
         return false
     return true

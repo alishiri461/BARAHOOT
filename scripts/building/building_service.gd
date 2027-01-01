@@ -73,14 +73,6 @@ func dismantle_building(building: StaticBody3D, inventory: InventoryService) -> 
     navigation_geometry_changed.emit()
     return true
 
-func dismantle_nearest_campfire(world_position: Vector3, max_distance: float = 2.5) -> bool:
-    for building in _buildings:
-        if not is_instance_valid(building) or String(building.get_meta("building_type", "")) != "campfire":
-            continue
-        if building.global_position.distance_to(world_position) <= max_distance:
-            return false
-    return false
-
 func get_snapshot() -> Array[Dictionary]:
     var snapshot: Array[Dictionary] = []
     for building in _buildings:
@@ -129,6 +121,9 @@ func validate_snapshot(snapshot: Variant) -> bool:
             var minimum_distance := BuildingCatalog.footprint_radius(building_type) + BuildingCatalog.footprint_radius(candidate_types[index])
             if candidate_positions[index].distance_to(position) < minimum_distance:
                 return false
+        var rotation_y := float(entry.get("rotation_y", 0.0))
+        if not PLACEMENT_VALIDATOR.can_place(self, building_type, position, rotation_y, RID(), true):
+            return false
         candidate_positions.append(position)
         candidate_types.append(building_type)
     return true
@@ -149,7 +144,8 @@ func restore_snapshot(snapshot: Array) -> bool:
         building.position = Vector3(float(position_data[0]), float(position_data[1]), float(position_data[2]))
         building.rotation.y = float(entry.get("rotation_y", 0.0))
         var storage := building.get_node_or_null("StorageContainer") as StorageContainer
-        if storage != null and not storage.restore_snapshot(entry.get("storage", {})):
+        var storage_snapshot: Dictionary = entry.get("storage", {})
+        if storage != null and not storage.restore_snapshot(storage_snapshot):
             building.free()
             for candidate in candidates:
                 candidate.free()

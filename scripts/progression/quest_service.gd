@@ -56,6 +56,8 @@ func is_recipe_unlocked(recipe_id: String) -> bool:
 			return int(_counts["wood"]) >= 5 and int(_counts["stone"]) >= 3
 		"campfire":
 			return bool(_completed.get("defeat_enemy", false))
+		"wooden_wall", "storage_crate":
+			return bool(_completed.get("craft_axe", false))
 		_:
 			return false
 

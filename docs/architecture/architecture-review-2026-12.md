@@ -4,7 +4,7 @@
 
 Reviewed the current feature branch: GameBootstrap, PlayerController/PlayerMotor, inventory/crafting/progression, building catalog/validator/factory/service/storage, world builder/navigation, enemy controller, save contract/manager, HUD, tests and CI.
 
-**Verified automated evidence:** Godot 4.7.2 workflow run [53111484362](https://github.com/alishiri461/BARAHOOT/actions/runs/53111484362), code/test commit `2b9711ee9300407c39aac772534c01116faba25b`: import/parse passed, main-scene startup smoke passed, 114 domain/physics integration assertions passed, zero failures and no ObjectDB/resource leak warnings.
+**Verified automated evidence:** Godot 4.7.2 workflow run [53112697987](https://github.com/alishiri461/BARAHOOT/actions/runs/53112697987), code/test commit `3e57ec34abbc1623920ba0f74e391122e1c6aa28`: import/parse passed, main-scene startup smoke passed, 117 domain/physics integration assertions passed, zero failures and no ObjectDB/resource leak warnings. The later loot-table change is undergoing its own CI run.
 
 This is not Windows GUI, Android device, sustained performance or release qualification.
 
@@ -24,7 +24,7 @@ Keep the Modular Monolith. BARAHOOT is a single-player offline Godot application
 | P1 | Inventory transfer between player and storage could otherwise partially move items | Item loss or duplication on capacity failure | Fixed with all-or-nothing candidate-state transfer and tests |
 | P1 | Storage and building lifecycle lacked persistent contents/refund rules | Storage data loss and inconsistent dismantling | Implemented storage snapshot/restore, transfer UI, empty-only dismantle and kit refund |
 | P1 | Navigation used a flat polygon without static prop/building geometry | Enemies could path through world obstructions | Implemented async static-collider NavigationMesh rebake from explicit navigation_geometry group; bake cost/path quality still require profiling |
-| P1 | Enemy combat cooldown and reward were transient/unimplemented | Reload could reset combat cadence and combat had no basic reward | Cooldown restore and defeat loot are covered by EnemyController tests; additional loot tables/archetypes remain open |
+| P1 | Enemy perception ignored world occlusion and loot was hard-coded in the controller | Enemies could pursue/attack through solid geometry; reward balancing was coupled to AI code | Physics-ray Line of Sight now blocks detection/chase/attack through colliders; loot definitions moved to EnemyLootTable with defensive-copy tests |
 | P2 | Player/enemy/building visuals are primitive placeholders | Not production presentation | Open |
 | P2 | Android lifecycle, sustained frame time, memory and touch interaction are unmeasured | Platform readiness unknown | Open |
 | P2 | Quest rewards, additional quests, audio and localization are incomplete | Content loop is limited | Open |
@@ -41,6 +41,8 @@ Keep the Modular Monolith. BARAHOOT is a single-player offline Godot application
 - Added green/red placement preview and refund-safe dismantling. Non-empty storage cannot be dismantled.
 - Added asynchronous, coalesced NavigationRegion3D baking from static colliders in navigation_geometry.
 - Persisted enemy attack cooldown and added a basic Fiber reward on defeat.
+- Added physics-based enemy Line of Sight; solid colliders block detection/chase/attack and reacquisition is tested.
+- Centralized archetype-keyed enemy loot definitions in EnemyLootTable; unknown archetypes return no drops and callers receive defensive copies.
 - Expanded regression suite to cover transfer rollback, storage, building placement/collision, storage safety, refunds and restore.
 - Updated architecture overview, module contracts, roadmap, gameplay loop and README.
 
@@ -56,7 +58,7 @@ Keep the Modular Monolith. BARAHOOT is a single-player offline Godot application
 ### P1: remaining architecture and gameplay
 - Extract PlayerInteractor and player inventory/consumable commands after runtime baseline is recorded.
 - Add enemy archetype catalog, runtime spawn/despawn and loot tables.
-- Add line-of-sight/perception and group combat.
+- Add group combat and advanced perception memory (basic physics Line of Sight is implemented).
 - Add doors, floors, roofs and additional storage tiers.
 - Add quest rewards and additional quests.
 - Profile NavigationMesh rebake duration and path quality with representative world props and the maximum building count.

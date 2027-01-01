@@ -2,10 +2,12 @@
 
 ## Latest automated evidence
 
-Godot 4.7.2 workflow [53111484362](https://github.com/alishiri461/BARAHOOT/actions/runs/53111484362), commit `2b9711ee9300407c39aac772534c01116faba25b`:
+Godot 4.7.2 workflow [53112697987](https://github.com/alishiri461/BARAHOOT/actions/runs/53112697987), commit `3e57ec34abbc1623920ba0f74e391122e1c6aa28`:
 - Import / parse: PASS
 - Main-scene startup smoke: PASS
-- Domain and headless physics integration: 114 passed, 0 failed
+- Domain and headless physics integration: 117 passed, 0 failed
+
+The subsequent EnemyLootTable change is being validated in workflow run [53112838815](https://github.com/alishiri461/BARAHOOT/actions/runs/53112838815).
 - ObjectDB / resource leak checks: no warnings
 
 PASS means the exact automated assertion ran in that workflow. PARTIAL means only part of the acceptance scenario was automated. NOT RUN means no evidence exists yet.
@@ -72,6 +74,8 @@ PASS means the exact automated assertion ran in that workflow. PARTIAL means onl
 | ENEMY-002 | Actual EnemyController attack cooldown restore and death/loot behavior | PASS (domain runtime) |
 | ENEMY-003 | Enemy pursuit around placed walls and props | NOT RUN |
 | ENEMY-004 | Multiple enemy runtime spawn/despawn and persistence | NOT RUN |
+| ENEMY-005 | Enemy Line of Sight: clear target, blocked by static geometry, reacquire after blocker removal | PASS (headless physics integration) |
+| ENEMY-006 | Archetype-keyed loot lookup, unknown archetype fallback and defensive-copy isolation | PASS (headless domain regression) |
 
 ## Windows GUI
 

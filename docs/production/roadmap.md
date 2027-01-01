@@ -38,8 +38,10 @@
 - [x] Storage crate placement, persistence, transfer UI and safe dismantle policy
 - [x] Placement preview and type-specific collision validation
 - [x] Dynamic navigation rebake requests for placed/removed buildings
-- [ ] Additional enemy archetypes, spawn/despawn and loot tables
-- [ ] Enemy perception/line-of-sight and group combat
+- [ ] Additional enemy archetypes and spawn/despawn
+- [x] Centralized archetype-keyed enemy loot table (basic hostile Fiber drop)
+- [x] Physics-based enemy line-of-sight blocking
+- [ ] Group combat and advanced perception memory
 - [ ] More building types (doors, floors, roof, storage tiers)
 - [ ] Quest rewards and additional quests
 - [ ] World chunks, richer environment and procedural prop placement

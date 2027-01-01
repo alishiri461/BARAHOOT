@@ -59,9 +59,9 @@ static func shape_center_y(building_type: String) -> float:
     return float(DEFINITIONS[building_type]["shape_center_y"])
 
 static func is_valid_ground_position(position: Vector3) -> bool:
-    return SaveContract.is_finite_number(position.x) \
-        and SaveContract.is_finite_number(position.y) \
-        and SaveContract.is_finite_number(position.z) \
+    return not is_nan(position.x) and not is_inf(position.x) \
+        and not is_nan(position.y) and not is_inf(position.y) \
+        and not is_nan(position.z) and not is_inf(position.z) \
         and absf(position.x) <= 35.0 \
         and absf(position.z) <= 35.0 \
         and position.y >= 0.45 \

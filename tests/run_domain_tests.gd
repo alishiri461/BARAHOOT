@@ -2,6 +2,10 @@ extends SceneTree
 ## Lightweight dependency-free domain regression suite.
 const SAVE_MANAGER_SCRIPT := preload("res://scripts/save/save_manager.gd")
 
+class WriteFailingStore extends SaveFileStore:
+    func write_text(_path: String, _content: String) -> bool:
+        return false
+
 class RenameFailingStore extends SaveFileStore:
     func rename_file(_source: String, _destination: String) -> int:
         return ERR_CANT_CREATE
@@ -9,6 +13,12 @@ class RenameFailingStore extends SaveFileStore:
 class CopyFailingStore extends SaveFileStore:
     func copy_file(_source: String, _destination: String) -> int:
         return ERR_CANT_CREATE
+
+class RemoveFailingStore extends SaveFileStore:
+    func remove_file(path: String) -> bool:
+        if path.ends_with("slot_01.json"):
+            return false
+        return super.remove_file(path)
 
 var _passed := 0
 var _failed := 0

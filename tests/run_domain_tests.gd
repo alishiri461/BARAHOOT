@@ -13,6 +13,7 @@ func _run() -> void:
 	_test_inventory_transaction_rollback()
 	_test_inventory_transfer()
 	_test_storage_container()
+	await _test_building_runtime()
 	_test_crafting()
 	_test_survival_consumables()
 	_test_save_contract()
@@ -85,6 +86,70 @@ func _test_storage_container() -> void:
 	_expect(restored.get_snapshot().is_empty() and destination.get_amount("wood") == 8 and destination.get_amount("stone") == 4, "storage withdrawal preserves unrelated inventory items")
 	storage.free()
 	restored.free()
+
+func _test_building_runtime() -> void:
+	var test_world := Node3D.new()
+	root.add_child(test_world)
+	var ground := StaticBody3D.new()
+	ground.add_to_group("build_surfaces")
+	var ground_collision := CollisionShape3D.new()
+	var ground_shape := BoxShape3D.new()
+	ground_shape.size = Vector3(80.0, 1.0, 80.0)
+	ground_collision.shape = ground_shape
+	ground.add_child(ground_collision)
+	test_world.add_child(ground)
+	var buildings := BuildingService.new()
+	test_world.add_child(buildings)
+
+	var campfire_inventory := InventoryService.new()
+	campfire_inventory.add_item("campfire_kit", 1)
+	await physics_frame
+	_expect(buildings.can_place_building("campfire", Vector3(0.0, 0.5, 0.0), 0.0), "placement validator accepts a clear build surface")
+	_expect(buildings.place_building("campfire", Vector3(0.0, 0.5, 0.0), 0.0, campfire_inventory), "building service places a campfire")
+	_expect(not campfire_inventory.has_item("campfire_kit"), "building placement consumes exactly one kit")
+	await physics_frame
+	_expect(not buildings.can_place_building("wooden_wall", Vector3(0.0, 0.5, 0.0), 0.0), "placement validator rejects collision with an existing building")
+
+	var wall_inventory := InventoryService.new()
+	wall_inventory.add_item("wood_wall_kit", 1)
+	_expect(buildings.place_building("wooden_wall", Vector3(4.0, 0.5, 0.0), 0.0, wall_inventory), "building service places a wooden wall")
+	await physics_frame
+	var storage_inventory := InventoryService.new()
+	storage_inventory.add_item("storage_kit", 1)
+	_expect(buildings.place_building("storage_crate", Vector3(-4.0, 0.5, 0.0), 0.0, storage_inventory), "building service places a storage crate")
+
+	var storage_building: StaticBody3D
+	var wall_building: StaticBody3D
+	for building in buildings.get_buildings():
+		match String(building.get_meta("building_type", "")):
+			"storage_crate":
+				storage_building = building
+			"wooden_wall":
+				wall_building = building
+	var storage := storage_building.get_node("StorageContainer") as StorageContainer
+	storage.inventory.add_item("wood", 6)
+	var snapshot := buildings.get_snapshot()
+	_expect(buildings.validate_snapshot(snapshot), "building service validates a world-aware snapshot")
+	_expect(not buildings.dismantle_building(storage_building, storage_inventory), "non-empty storage cannot be dismantled")
+	_expect(buildings.restore_snapshot(snapshot), "building service restores all building candidates as one commit")
+	var restored_storage_building: StaticBody3D
+	var restored_wall: StaticBody3D
+	for building in buildings.get_buildings():
+		match String(building.get_meta("building_type", "")):
+			"storage_crate":
+				restored_storage_building = building
+			"wooden_wall":
+				restored_wall = building
+	var restored_storage := restored_storage_building.get_node("StorageContainer") as StorageContainer
+	_expect(restored_storage.get_snapshot() == {"wood": 6}, "storage contents survive building snapshot restore")
+	_expect(buildings.dismantle_building(restored_wall, wall_inventory), "wooden wall can be dismantled")
+	_expect(wall_inventory.has_item("wood_wall_kit"), "dismantling refunds one matching building kit")
+	var player_inventory := InventoryService.new()
+	_expect(restored_storage.take_all_to(player_inventory), "storage contents can be withdrawn before dismantling")
+	_expect(buildings.dismantle_building(restored_storage_building, storage_inventory), "empty storage crate can be dismantled")
+	_expect(storage_inventory.has_item("storage_kit"), "storage dismantling refunds its kit")
+	test_world.queue_free()
+	await process_frame
 
 func _test_crafting() -> void:
 	var inventory := InventoryService.new()

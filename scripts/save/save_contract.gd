@@ -32,6 +32,8 @@ static func validate_player(player: Variant) -> bool:
 			return false
 		if equipped_tool != "" and int(player["inventory"].get(equipped_tool, 0)) < 1:
 			return false
+	if player.has("weapon") and not validate_weapon(player["weapon"]):
+		return false
 	if not player.has("survival") or not player["survival"] is Dictionary:
 		return false
 	var stats: Dictionary = player["survival"]
@@ -129,6 +131,20 @@ static func validate_payload(payload: Variant) -> bool:
 			enemy_ids[enemy_id] = true
 	return true
 
+
+
+static func validate_weapon(weapon: Variant) -> bool:
+	if not weapon is Dictionary:
+		return false
+	var weapon_id := String(weapon.get("weapon_id", ""))
+	if weapon_id.is_empty():
+		return int(weapon.get("magazine_ammo", 0)) == 0 and int(weapon.get("reserve_ammo", 0)) == 0
+	var capacity := 12 if weapon_id == "pistol" else 30 if weapon_id == "akm" else -1
+	if capacity < 0:
+		return false
+	var magazine: Variant = weapon.get("magazine_ammo", -1)
+	var reserve: Variant = weapon.get("reserve_ammo", -1)
+	return NumericValidation.is_integer_value(magazine) and NumericValidation.is_integer_value(reserve) and int(magazine) >= 0 and int(magazine) <= capacity and int(reserve) >= 0 and int(reserve) <= 600
 
 static func validate_resource_snapshot(resources: Variant, expected_keys: Array[String]) -> bool:
 	if not resources is Dictionary or resources.size() != expected_keys.size():

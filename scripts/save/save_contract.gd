@@ -137,14 +137,17 @@ static func validate_weapon(weapon: Variant) -> bool:
 	if not weapon is Dictionary:
 		return false
 	var weapon_id := String(weapon.get("weapon_id", ""))
-	if weapon_id.is_empty():
-		return int(weapon.get("magazine_ammo", 0)) == 0 and int(weapon.get("reserve_ammo", 0)) == 0
-	var capacity := 12 if weapon_id == "pistol" else 30 if weapon_id == "akm" else -1
-	if capacity < 0:
+	var magazine: Variant = weapon.get("magazine_ammo", 0 if weapon_id.is_empty() else -1)
+	var reserve: Variant = weapon.get("reserve_ammo", 0 if weapon_id.is_empty() else -1)
+	if not NumericValidation.is_integer_value(magazine) or not NumericValidation.is_integer_value(reserve):
 		return false
-	var magazine: Variant = weapon.get("magazine_ammo", -1)
-	var reserve: Variant = weapon.get("reserve_ammo", -1)
-	return NumericValidation.is_integer_value(magazine) and NumericValidation.is_integer_value(reserve) and int(magazine) >= 0 and int(magazine) <= capacity and int(reserve) >= 0 and int(reserve) <= 600
+	if weapon_id.is_empty():
+		return int(magazine) == 0 and int(reserve) == 0
+	var definition := WeaponCatalog.get_definition(weapon_id)
+	if definition.is_empty():
+		return false
+	var capacity := int(definition["magazine_size"])
+	return int(magazine) >= 0 and int(magazine) <= capacity and int(reserve) >= 0 and int(reserve) <= 600
 
 static func validate_resource_snapshot(resources: Variant, expected_keys: Array[String]) -> bool:
 	if not resources is Dictionary or resources.size() != expected_keys.size():

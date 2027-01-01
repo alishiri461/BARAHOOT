@@ -39,6 +39,7 @@ func _run() -> void:
     _test_save_manager_failure_recovery()
     _test_resource_snapshot_contract()
     _test_quest_progression()
+    await _test_enemy_line_of_sight()
     _test_enemy_snapshot_restore()
     _test_world_clock()
     print("BARAHOOT DOMAIN TESTS: %d passed, %d failed" % [_passed, _failed])
@@ -230,6 +231,41 @@ func _test_quest_progression() -> void:
     _expect(not QuestService.validate_snapshot(inconsistent), "progression validator rejects inconsistent snapshots")
     var json_progression := {"current_index": 0.0, "counts": {"wood": 0.0, "stone": 0.0}, "completed": {}}
     _expect(QuestService.validate_snapshot(json_progression), "progression validator accepts JSON-decoded integral floats")
+
+func _test_enemy_line_of_sight() -> void:
+    var test_world := Node3D.new()
+    root.add_child(test_world)
+    var enemy := EnemyController.new()
+    enemy.position = Vector3.ZERO
+    test_world.add_child(enemy)
+    var player := CharacterBody3D.new()
+    player.position = Vector3(0.0, 0.0, -6.0)
+    player.add_to_group("player")
+    var player_collision := CollisionShape3D.new()
+    var player_shape := CapsuleShape3D.new()
+    player_shape.radius = 0.4
+    player_shape.height = 1.8
+    player_collision.shape = player_shape
+    player_collision.position.y = 0.9
+    player.add_child(player_collision)
+    test_world.add_child(player)
+    await physics_frame
+    _expect(enemy.can_see_target(player), "enemy has line of sight to an unobstructed player")
+    var blocker := StaticBody3D.new()
+    blocker.position = Vector3(0.0, 1.0, -3.0)
+    var blocker_collision := CollisionShape3D.new()
+    var blocker_shape := BoxShape3D.new()
+    blocker_shape.size = Vector3(2.0, 2.0, 0.5)
+    blocker_collision.shape = blocker_shape
+    blocker.add_child(blocker_collision)
+    test_world.add_child(blocker)
+    await physics_frame
+    _expect(not enemy.can_see_target(player), "solid geometry blocks enemy line of sight")
+    blocker.queue_free()
+    await physics_frame
+    _expect(enemy.can_see_target(player), "enemy reacquires line of sight after obstruction is removed")
+    test_world.queue_free()
+    await process_frame
 
 func _test_enemy_snapshot_restore() -> void:
     var enemy := EnemyController.new()

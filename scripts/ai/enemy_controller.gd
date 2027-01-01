@@ -11,6 +11,8 @@ signal loot_dropped(item_id: String, amount: int)
 @export var attack_range := 1.5
 @export var attack_damage := 8.0
 @export var attack_interval := 1.25
+@export_range(0.2, 2.5, 0.1) var eye_height := 1.2
+@export_range(0.2, 2.5, 0.1) var target_aim_height := 1.0
 
 @onready var _navigation_agent: NavigationAgent3D = get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 
@@ -38,13 +40,14 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= _gravity * delta
 	if not is_instance_valid(_target):
 		_set_state(EnemyState.ID.IDLE)
+		_last_navigation_target = Vector3(INF, INF, INF)
 		_stop_horizontal(delta)
 		move_and_slide()
 		return
 	var offset := _target.global_position - global_position
 	offset.y = 0.0
 	var distance := offset.length()
-	if distance > detection_range:
+	if distance > detection_range or not can_see_target(_target):
 		_set_state(EnemyState.ID.IDLE)
 		_last_navigation_target = Vector3(INF, INF, INF)
 		_stop_horizontal(delta)
@@ -63,6 +66,21 @@ func _physics_process(delta: float) -> void:
 			_target.receive_damage(attack_damage)
 			_attack_timer = attack_interval
 	move_and_slide()
+
+## Returns true only when the target is inside an unobstructed physics ray.
+## The target body itself is an accepted hit; any other collider blocks perception.
+func can_see_target(target: Node3D) -> bool:
+	if not is_instance_valid(target) or not is_inside_tree() or get_world_3d() == null:
+		return false
+	var ray_start := global_position + Vector3.UP * eye_height
+	var ray_end := target.global_position + Vector3.UP * target_aim_height
+	var query := PhysicsRayQueryParameters3D.create(ray_start, ray_end)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return true
+	var collider: Object = hit.get("collider")
+	return collider == target
 
 func _get_chase_direction(direct_offset: Vector3) -> Vector3:
 	if _navigation_agent == null:

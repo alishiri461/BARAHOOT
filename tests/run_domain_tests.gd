@@ -86,7 +86,6 @@ func _test_inventory_transfer() -> void:
     var destination_before := destination.get_snapshot()
     var empty_source := InventoryService.new()
     _expect(not empty_source.transfer_all_to(destination), "empty inventory transfer is rejected")
-    empty_source.free()
     _expect(not source.transfer_all_to(destination), "inventory transfer rejects destination stack overflow")
     _expect(source.get_snapshot() == source_before and destination.get_snapshot() == destination_before, "failed cross-inventory transfer leaves both inventories unchanged")
     destination.remove_item("wood", 98)

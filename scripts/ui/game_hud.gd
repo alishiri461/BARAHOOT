@@ -37,6 +37,7 @@ func bind_player(player: PlayerController) -> void:
 	_player.crafted.connect(_on_crafted)
 	_player.player_died.connect(_on_player_died)
 	_player.storage_opened.connect(_on_storage_opened)
+	_player.storage_closed.connect(_on_storage_closed)
 	_on_inventory_changed(_player.inventory.get_snapshot())
 	_refresh_status()
 	if _player.is_dead():
@@ -56,8 +57,8 @@ func update_world_time(_elapsed: float, day_number: int, hour: int, minute: int)
 		_clock_label.text = "DAY %d  %02d:%02d" % [day_number, hour, minute]
 
 func set_paused(paused: bool) -> void:
-	if paused and _storage_overlay != null and _storage_overlay.visible:
-		_on_storage_closed()
+	if paused and _storage_overlay != null and _storage_overlay.visible and is_instance_valid(_player):
+		_player.close_storage()
 	if _pause_overlay != null:
 		_pause_overlay.visible = paused
 	if _touch_controls != null:
@@ -303,7 +304,6 @@ func _on_crafted(_recipe_id: StringName, output_item_id: StringName, amount: int
 	show_message("CRAFTED %s × %d" % [String(output_item_id).to_upper(), amount])
 
 func _on_player_died() -> void:
-	_on_storage_closed()
 	show_message("YOU DIED — start a new run to continue.")
 	if _death_overlay != null:
 		_death_overlay.visible = true
@@ -417,7 +417,7 @@ func _build_storage_overlay() -> void:
 	column.add_child(take_button)
 	var close_button := Button.new()
 	close_button.text = "Close"
-	close_button.pressed.connect(_on_storage_closed)
+	close_button.pressed.connect(_on_close_storage_pressed)
 	column.add_child(close_button)
 
 func _on_storage_opened(storage: StorageContainer) -> void:
@@ -430,9 +430,11 @@ func _on_storage_opened(storage: StorageContainer) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_refresh_storage()
 
-func _on_storage_closed() -> void:
+func _on_close_storage_pressed() -> void:
 	if is_instance_valid(_player):
 		_player.close_storage()
+
+func _on_storage_closed() -> void:
 	_active_storage = null
 	if _storage_overlay != null:
 		_storage_overlay.visible = false

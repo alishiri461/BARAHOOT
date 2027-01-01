@@ -6,6 +6,7 @@ signal resource_gathered(item_id: String, amount: int)
 signal crafted(recipe_id: StringName, output_item_id: StringName, amount: int)
 signal player_died
 signal storage_opened(storage: StorageContainer)
+signal storage_closed
 signal building_selection_changed(building_type: StringName)
 
 @export_category("Movement")
@@ -262,6 +263,8 @@ func get_save_snapshot() -> Dictionary:
 func restore_save_snapshot(snapshot: Dictionary) -> bool:
 	if not SaveContract.validate_player(snapshot):
 		return false
+	close_storage()
+	cancel_building_selection()
 	var position_data: Array = snapshot["position"]
 	var inventory_candidate := InventoryService.new()
 	if not inventory_candidate.restore(snapshot["inventory"]):
@@ -282,7 +285,10 @@ func restore_save_snapshot(snapshot: Dictionary) -> bool:
 	return true
 
 func close_storage() -> void:
+	if not _storage_open:
+		return
 	_storage_open = false
+	storage_closed.emit()
 
 func _interact() -> void:
 	var target_node := _get_aim_target()
@@ -335,6 +341,6 @@ func _get_aim_target() -> Node3D:
 
 func _on_died() -> void:
 	_is_dead = true
-	_storage_open = false
+	close_storage()
 	cancel_building_selection()
 	player_died.emit()

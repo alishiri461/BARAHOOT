@@ -176,25 +176,25 @@ func restore_save_snapshot(snapshot: Variant) -> bool:
 	if not snapshot is Dictionary:
 		return false
 	var weapon_id := String(snapshot.get("weapon_id", ""))
-	if weapon_id.is_empty():
-		var empty_mag: Variant = snapshot.get("magazine_ammo", 0)
-		var empty_reserve: Variant = snapshot.get("reserve_ammo", 0)
-		if not NumericValidation.is_integer_value(empty_mag) or not NumericValidation.is_integer_value(empty_reserve) or int(empty_mag) != 0 or int(empty_reserve) != 0:
-			return false
-		holster()
-		return true
-	if not WeaponCatalog.contains(weapon_id):
-		return false
-	var magazine_value: Variant = snapshot.get("magazine_ammo", -1)
-	var reserve_value: Variant = snapshot.get("reserve_ammo", -1)
-	var capacity := int(WeaponCatalog.get_definition(weapon_id)["magazine_size"])
-	if not NumericValidation.is_integer_value(magazine_value) or not NumericValidation.is_integer_value(reserve_value):
-		return false
-	if int(magazine_value) < 0 or int(magazine_value) > capacity or int(reserve_value) < 0 or int(reserve_value) > MAX_RESERVE:
-		return false
 	var ammo_map: Variant = snapshot.get("ammo_by_weapon", {})
 	if not _validate_ammo_map(ammo_map):
 		return false
+	var magazine_value: Variant = snapshot.get("magazine_ammo", 0 if weapon_id.is_empty() else -1)
+	var reserve_value: Variant = snapshot.get("reserve_ammo", 0 if weapon_id.is_empty() else -1)
+	if not NumericValidation.is_integer_value(magazine_value) or not NumericValidation.is_integer_value(reserve_value):
+		return false
+	if weapon_id.is_empty():
+		if int(magazine_value) != 0 or int(reserve_value) != 0:
+			return false
+		holster()
+		_ammo_by_weapon = ammo_map.duplicate(true)
+		return true
+	if not WeaponCatalog.contains(weapon_id):
+		return false
+	var capacity := int(WeaponCatalog.get_definition(weapon_id)["magazine_size"])
+	if int(magazine_value) < 0 or int(magazine_value) > capacity or int(reserve_value) < 0 or int(reserve_value) > MAX_RESERVE:
+		return false
+	holster()
 	_ammo_by_weapon = ammo_map.duplicate(true)
 	_ammo_by_weapon[weapon_id] = {"magazine_ammo": int(magazine_value), "reserve_ammo": int(reserve_value)}
 	if not equip_weapon(weapon_id):
@@ -206,7 +206,6 @@ func restore_save_snapshot(snapshot: Variant) -> bool:
 	is_aiming = false
 	_emit_ammo()
 	return true
-
 
 func _store_current_ammo() -> void:
 	if not WeaponCatalog.contains(equipped_weapon_id):

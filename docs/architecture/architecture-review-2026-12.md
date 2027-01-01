@@ -2,73 +2,71 @@
 
 ## Scope and evidence
 
-Source-level review of feature/playable-survival-mvp, refreshed at commit f6c95c7c654e0dc460d17589e83d22e386370dc5. Reviewed GameBootstrap, PlayerController, inventory/crafting/progression, world builder/registry, BuildingService, enemy controller, save contract/manager, HUD, domain tests and GitHub Actions.
+Reviewed the current feature branch: GameBootstrap, PlayerController/PlayerMotor, inventory/crafting/progression, building catalog/validator/factory/service/storage, world builder/navigation, enemy controller, save contract/manager, HUD, tests and CI.
 
-This is not Windows GUI, Android device, performance or production qualification.
+**Verified automated evidence:** Godot 4.7.2 workflow run [53110463408](https://github.com/alishiri461/BARAHOOT/actions/runs/53110463408), code/test commit `7335dc1308840cbdb638fc1a1bd5ed36caaab465`: import/parse passed, main-scene startup smoke passed, 96 domain/physics integration assertions passed, zero failures and no ObjectDB/resource leak warnings.
 
-## Decision
+This is not Windows GUI, Android device, sustained performance or release qualification.
 
-Keep the Modular Monolith. The game is single-player/offline, runs as one Godot application and has no independent service scaling or deployment requirement. Avoid microservices, remote backend dependencies and a global event bus.
+## Architectural decision
 
-## Findings
+Keep the Modular Monolith. BARAHOOT is a single-player offline Godot application with one local authoritative session and no independently scalable services. Microservices, a remote backend and a global event bus would add complexity without satisfying a current requirement.
+
+## Findings and disposition
 
 | Priority | Finding | Impact | Disposition |
 |---|---|---|---|
-| P0 | Saved resource IDs were not checked against the active world before player restore | Stale or incompatible saves could partially mutate the session and silently ignore unknown/missing resources | Fixed with exact registry preflight before any session mutation |
-| P1 | PlayerController combines movement, camera, interaction, crafting, consumables, equipment and building commands | High change surface and weak isolation of input/gameplay behavior | Open; extract after runtime QA baseline |
-| P1 | BuildingService combines placement policy, physics overlap queries, inventory consumption and campfire node construction | Adding walls/storage will multiply scene and conditional coupling | Open; split definition, validation, transaction and scene factory |
-| P1 | Enemy persistence assumed one hard-coded ID (enemy_01) | Blocks multiple enemy instances and scalable archetypes | Partially addressed: bounded unique IDs + hostile_basic archetype; runtime currently authors one enemy |
-| P1 | Save/load is not a general prepare/commit transaction | Future runtime-only restore failures can leave partial state | Improved: read-only preflight covers resources/buildings/clock/progression/enemy IDs before mutation; commit is sequential |
-| P1 | Automated coverage does not yet cover write/rename failure injection, scene interaction, physics placement or lifecycle | Unit-level pass cannot establish gameplay correctness | Partially addressed: primary/backup/clear filesystem integration paths now covered |
-| P2 | Navigation uses a flat polygon without prop/building obstacle carving | Enemy may follow paths through obstacles or fall back to direct pursuit | Open |
-| P2 | Campfire is the only building; no placement preview, walls, storage or refund | Base-building loop incomplete | Open |
+| P0 | Save restore was sequential and could theoretically partially mutate session state after preflight | Future fallible subsystem restores could leave inconsistent live state | Improved with full read-only preflight and off-tree building candidates; general cross-subsystem rollback remains open |
+| P0 | SaveManager replacement and deletion failure paths lacked injected fault tests | Filesystem-specific failure recovery is not fully proven | Open; normal primary/backup/recovery/clear paths are covered |
+| P0 | No Windows GUI or physical Android qualification | Controls, visuals, lifecycle and performance are unverified on target platforms | Open |
+| P1 | PlayerController mixed locomotion, camera and gameplay commands | Large change surface and weak isolation | Locomotion/camera extracted to PlayerMotor; interaction, consumables, equipment and command facade remain in PlayerController |
+| P1 | BuildingService mixed definitions, placement, scene construction and inventory mutation | New building types would increase coupling | Addressed with BuildingCatalog, BuildingPlacementValidator, BuildingFactory, BuildingService and StorageContainer |
+| P1 | Inventory transfer between player and storage could otherwise partially move items | Item loss or duplication on capacity failure | Fixed with all-or-nothing candidate-state transfer and tests |
+| P1 | Storage and building lifecycle lacked persistent contents/refund rules | Storage data loss and inconsistent dismantling | Implemented storage snapshot/restore, transfer UI, empty-only dismantle and kit refund |
+| P1 | Navigation used a flat polygon without static prop/building geometry | Enemies could path through world obstructions | Implemented async static-collider NavigationMesh rebake from explicit navigation_geometry group; bake cost/path quality still require profiling |
+| P1 | Enemy combat cooldown and reward were transient/unimplemented | Reload could reset combat cadence and combat had no basic reward | Cooldown is persisted; hostile_basic emits one Fiber on defeat; additional loot tables/archetypes remain open |
 | P2 | Player/enemy/building visuals are primitive placeholders | Not production presentation | Open |
 | P2 | Android lifecycle, sustained frame time, memory and touch interaction are unmeasured | Platform readiness unknown | Open |
-| P2 | Architecture docs were stale relative to implemented touch/building/progression/time systems | Reviewers could make incorrect decisions from docs | Updated in this branch |
-| P0 | JSON integer tokens decode as floating-point values, while inventory/progression/resource validators required int | Valid saves could be rejected during load and backup rotation | Fixed with NumericValidation integral-number guards and normalization to int on restore |
+| P2 | Quest rewards, additional quests, audio and localization are incomplete | Content loop is limited | Open |
 
-## Changes in this review
+## Implemented architecture changes
 
-- Added exact resource-key validation against the active world registry.
-- Added full read-only load preflight for world-dependent resources, buildings, clock, progression and enemy IDs before changing player/session state.
-- Generalized enemy save validation from a single fixed ID to a bounded set of unique IDs and archetype IDs.
-- Added read-only validators for inventory, progression, building and world-clock snapshots to avoid mutating or constructing temporary service instances during validation.
-- Added NumericValidation for JSON-decoded integral floats; Inventory and Progression normalize accepted values back to int when restoring.
-- Made SaveManager storage location configurable for isolated filesystem integration tests.
-- Enabled verbose diagnostics for the domain-test process; the verified run reports no ObjectDB/resource leak warnings.
-- Added tests for missing, unknown and out-of-range resource entries.
-- Released the SurvivalComponent test fixture explicitly.
-- Reconciled architecture overview and module contracts with current implementation.
-- Added an ordered remediation roadmap.
+- Extracted locomotion and camera input into PlayerMotor.
+- Added BuildingCatalog for stable IDs, costs and type-specific footprints/shapes.
+- Added BuildingPlacementValidator for read-only physics placement checks.
+- Added BuildingFactory for runtime visuals/colliders and non-colliding previews.
+- Refactored BuildingService to coordinate kit consumption, placement, snapshot/restore, dismantle refunds and navigation notifications.
+- Added Wooden Wall and Storage Crate alongside Campfire.
+- Added StorageContainer with persisted inventory and all-or-nothing transfer to/from player inventory.
+- Added green/red placement preview and refund-safe dismantling. Non-empty storage cannot be dismantled.
+- Added asynchronous, coalesced NavigationRegion3D baking from static colliders in navigation_geometry.
+- Persisted enemy attack cooldown and added a basic Fiber reward on defeat.
+- Expanded regression suite to cover transfer rollback, storage, building placement/collision, storage safety, refunds and restore.
+- Updated architecture overview, module contracts, roadmap, gameplay loop and README.
 
 ## Remaining work — ordered
 
-### P0: correctness and qualification
-- **Verified:** Godot 4.7.2 CI passed import/parse, main-scene smoke and 65 domain/integration assertions with zero failures and no leak warnings on commit f6c95c7.
-- Add injected temp-write/rename failure tests and prove failed session preflight leaves every live subsystem unchanged.
-- Complete a strict rollback/prepare-commit protocol before introducing additional persistent subsystems.
-- Execute Windows GUI QA and physical Android export/device QA with evidence.
+### P0: platform and persistence qualification
+- Execute Windows GUI QA with evidence for movement, camera, interaction, crafting, combat, building preview/placement/dismantle, storage and save/load.
+- Export and test on a physical Android device: multitouch, pause/resume, background/foreground, orientation, memory and sustained frame time.
+- Add injected temporary-write, backup-copy, rename and delete failure tests for SaveManager.
+- Implement a prepared/commit or rollback protocol for all live session subsystems if a post-preflight commit can fail.
+- Test enemy save/restore against actual EnemyController instances, not only schema validation.
 
-### P1: architecture before feature expansion
-- Split PlayerController into movement, interaction and player inventory/command responsibilities without changing behavior.
-- Split BuildingService into definitions, placement validation, inventory transaction and scene factory.
-- Add archetype catalog/version migration and runtime spawn/despawn persistence for enemies.
-- Add rollback or prepared candidate commits if future restore operations can fail after preflight.
+### P1: remaining architecture and gameplay
+- Extract PlayerInteractor and player inventory/consumable commands after runtime baseline is recorded.
+- Add enemy archetype catalog, runtime spawn/despawn and loot tables.
+- Add line-of-sight/perception and group combat.
+- Add doors, floors, roofs and additional storage tiers.
+- Add quest rewards and additional quests.
+- Profile NavigationMesh rebake duration and path quality with representative world props and the maximum building count.
 
-### P1: gameplay
-- Prop-aware NavigationMesh and obstacle avoidance.
-- Placement preview, rotation, collision feedback, walls and storage.
-- Explicit atomic dismantle/refund policy.
-- Enemy loot/drop, perception improvements and attack cooldown persistence.
-- Quest rewards and additional progression content.
-
-### P2: production content/platform
+### P2: production content and release
 - Final player/enemy rigs, animations and equipment attachment.
 - Desert environment art, vegetation, props, VFX and audio.
-- Android pause/resume, rotation, background/foreground, sustained FPS and memory profiling.
-- Localization/accessibility.
-- Export presets, release signing and distribution checklist.
+- Localization and accessibility.
+- Android profiling, export presets, release signing and distribution checklist.
 
 ## Qualification policy
 
-No feature is Production Qualified until its acceptance tests pass on the target runtime and required platform/device evidence is recorded. Headless CI validates code loading and selected domain invariants only.
+Headless CI validates code loading, main-scene startup and selected automated invariants. It does not prove visual correctness, Windows interaction, Android lifecycle or performance. No feature is Production Qualified until target-runtime acceptance tests pass and evidence is recorded.

@@ -112,7 +112,7 @@ func _finish_reload() -> void:
 	if not has_weapon():
 		is_reloading = false
 		return
-	var capacity := int(WEAPONS[equipped_weapon_id]["magazine_size"])
+	var capacity := int(WeaponCatalog.get_definition(equipped_weapon_id)["magazine_size"])
 	var needed := maxi(0, capacity - magazine_ammo)
 	var transferred := mini(needed, reserve_ammo)
 	magazine_ammo += transferred
@@ -166,9 +166,13 @@ func restore_save_snapshot(snapshot: Variant) -> bool:
 		return false
 	var weapon_id := String(snapshot.get("weapon_id", ""))
 	if weapon_id.is_empty():
+		var empty_mag: Variant = snapshot.get("magazine_ammo", 0)
+		var empty_reserve: Variant = snapshot.get("reserve_ammo", 0)
+		if not NumericValidation.is_integer_value(empty_mag) or not NumericValidation.is_integer_value(empty_reserve) or int(empty_mag) != 0 or int(empty_reserve) != 0:
+			return false
 		holster()
 		return true
-	if not WEAPONS.has(weapon_id):
+	if not WeaponCatalog.contains(weapon_id):
 		return false
 	var magazine_value: Variant = snapshot.get("magazine_ammo", -1)
 	var reserve_value: Variant = snapshot.get("reserve_ammo", -1)

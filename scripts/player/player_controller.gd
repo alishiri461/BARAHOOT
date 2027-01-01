@@ -141,7 +141,10 @@ func _physics_process(delta: float) -> void:
 		_update_build_preview()
 	if Input.is_action_just_pressed("interact") or _consume_touch_action(&"interact"):
 		interactor.interact()
-	if Input.is_action_just_pressed("attack") or _consume_touch_action(&"attack"):
+	var attack_pressed := Input.is_action_just_pressed("attack") or _consume_touch_action(&"attack")
+	if weapon_controller != null and weapon_controller.equipped_weapon_id == "akm" and Input.is_action_pressed("attack"):
+		weapon_controller.fire()
+	elif attack_pressed:
 		if weapon_controller != null and weapon_controller.has_weapon():
 			weapon_controller.fire()
 		else:

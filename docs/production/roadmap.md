@@ -17,7 +17,7 @@
 - [x] Add persistent storage component and storage UI
 - [x] Add base-building placement preview and refund-safe dismantling
 - [x] Add asynchronous navigation-mesh rebake from static collision geometry
-- [ ] Extract PlayerInteractor and player command/consumable responsibilities
+- [x] Extract PlayerInteractor for world interactions, storage state, melee combat and consumable use
 - [x] Isolate filesystem operations behind SaveFileStore
 - [x] Inject temporary-write, backup-copy, rename and primary-delete failures in regression tests
 - [ ] Verify crash durability and filesystem behavior on target platforms

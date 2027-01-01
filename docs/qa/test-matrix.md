@@ -2,10 +2,10 @@
 
 ## Latest automated evidence
 
-Godot 4.7.2 workflow [53112838815](https://github.com/alishiri461/BARAHOOT/actions/runs/53112838815), commit `ce0d820250430f0ecc81e181419a26dd2d3317a2`:
+Godot 4.7.2 workflow [53113826775](https://github.com/alishiri461/BARAHOOT/actions/runs/53113826775), commit `2ecd7804c3832daff06d27cf001defab6d6461b4`:
 - Import / parse: PASS
 - Main-scene startup smoke: PASS
-- Domain and headless physics integration: 121 passed, 0 failed
+- Domain and headless physics integration: 130 passed, 0 failed
 - ObjectDB / resource leak checks: no warnings
 
 PASS means the exact automated assertion ran in that workflow. PARTIAL means only part of the acceptance scenario was automated. NOT RUN means no evidence exists yet.
@@ -26,6 +26,10 @@ PASS means the exact automated assertion ran in that workflow. PARTIAL means onl
 | DOM-006 | Cross-inventory transfer rejects overflow and preserves both inventories | PASS |
 | DOM-007 | Storage deposit, snapshot restore and withdrawal | PASS |
 | DOM-008 | Survival snapshot and food/water stat restoration | PASS |
+| PLR-001 | Player scene creates and wires PlayerInteractor through the composition root | PASS (headless integration) |
+| PLR-002 | Bandage use validates health/inventory and applies healing with one-item debit | PASS (headless integration) |
+| PLR-003 | Dried dates and water apply configured survival effects and consume inventory | PASS (headless integration) |
+| PLR-004 | Dead player cannot consume food or water | PASS (headless integration) |
 
 ## Save / restore
 

@@ -17,7 +17,7 @@ The design separates domain policy, runtime scene construction, application orch
 | Building domain/application | Stable definitions, collision policy, scene construction, placement/removal, storage | `BuildingCatalog`, `BuildingPlacementValidator`, `BuildingFactory`, `BuildingService`, `StorageContainer` |
 | World composition | Spawn resources/enemies, own world registry and navigation region | `WorldBuilder`, `WorldRegistry` |
 | Presentation | HUD, storage panel, touch controls and player commands | `GameHUD`, `TouchControls` |
-| Infrastructure | JSON envelope, schema validation, backup and recovery | `SaveManager`, `SaveContract`, `NumericValidation` |
+| Infrastructure | JSON envelope, schema validation, backup and recovery | `SaveManager`, `SaveFileStore`, `SaveContract`, `NumericValidation` |
 
 ## Dependency rules
 
@@ -121,7 +121,7 @@ Godot 4.7 references:
 
 - PlayerController still owns interaction dispatch, consumables, equipment and build commands. Extract these after a stable runtime baseline; avoid broad refactoring before Windows QA.
 - Save restore preflights all known data, but there is no general rollback transaction across every live subsystem.
-- SaveManager still needs injected write/rename failure tests and filesystem-specific durability verification.
+- SaveManager now has injected write, backup-copy, rename and delete failure tests. Filesystem-specific crash durability and platform behavior still require device-level verification.
 - Enemy runtime population currently contains one authored hostile_basic instance. Spawn/despawn pools and archetype catalog are not implemented.
 - Dynamic navigation rebake and path-following require visual runtime validation and performance profiling.
 - Final character rigs, animation, environment art, audio, localization and Android lifecycle/performance remain open.

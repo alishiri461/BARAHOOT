@@ -62,7 +62,7 @@ The onboarding chain is event-driven and persisted. Gathering thresholds unlock 
 
 The first save slot is stored under `user://saves/slot_01.json`. It persists player transform, equipped tool, inventory, survival stats, resource depletion, building transforms, storage contents, world time, progression and enemy state/cooldown.
 
-Save payloads are validated before restore. A previously valid primary is copied to backup before replacement; a valid backup is used when the primary is invalid. The replacement protocol is recoverable but is not guaranteed to be atomic on every filesystem. A full cross-subsystem rollback transaction and injected filesystem failure suite remain open.
+Save payloads are validated before restore. A previously valid primary is copied to backup before replacement; a valid backup is used when the primary is invalid. The replacement protocol is recoverable but is not guaranteed to be atomic on every filesystem. Fault-injection tests cover write, backup-copy, rename and delete failures; cross-subsystem rollback and target-filesystem crash durability remain open.
 
 ## Domain and integration tests
 
@@ -72,7 +72,7 @@ With Godot 4.7.2 installed and the project imported, run:
 godot --headless --path . --script res://tests/run_domain_tests.gd
 ```
 
-The test runner includes domain invariants, inventory transfer, storage persistence, building placement/collision/refund and building snapshot restore. GitHub Actions runs import/parse, main-scene startup smoke and the regression suite on the development branch. Check the latest workflow result before treating the branch as qualified.
+The test runner includes domain invariants, inventory transfer, storage persistence, building placement/collision/refund and building snapshot restore. Latest verified Godot 4.7.2 CI run: 113 passed, 0 failed, including headless physics building lifecycle and injected SaveFileStore write/copy/rename/delete failures. See [workflow run 53110924607](https://github.com/alishiri461/BARAHOOT/actions/runs/53110924607). This is not Windows GUI or Android device qualification.
 
 ## Open the project
 

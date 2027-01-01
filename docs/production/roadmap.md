@@ -18,7 +18,9 @@
 - [x] Add base-building placement preview and refund-safe dismantling
 - [x] Add asynchronous navigation-mesh rebake from static collision geometry
 - [ ] Extract PlayerInteractor and player command/consumable responsibilities
-- [ ] Add injected temp-write/rename failure tests and durability checks
+- [x] Isolate filesystem operations behind SaveFileStore
+- [x] Inject temporary-write, backup-copy, rename and primary-delete failures in regression tests
+- [ ] Verify crash durability and filesystem behavior on target platforms
 - [ ] Add prepared/rollback restore transaction across all live subsystems
 - [ ] Execute Windows GUI and physical Android QA
 

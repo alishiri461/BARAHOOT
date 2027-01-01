@@ -17,14 +17,14 @@ Keep the Modular Monolith. BARAHOOT is a single-player offline Godot application
 | Priority | Finding | Impact | Disposition |
 |---|---|---|---|
 | P0 | Save restore was sequential and could theoretically partially mutate session state after preflight | Future fallible subsystem restores could leave inconsistent live state | Improved with full read-only preflight and off-tree building candidates; general cross-subsystem rollback remains open |
-| P0 | SaveManager replacement and deletion failure paths lacked injected fault tests | Filesystem-specific failure recovery is not fully proven | Open; normal primary/backup/recovery/clear paths are covered |
+| P0 | SaveManager replacement and deletion failure paths lacked injected fault tests | Filesystem-specific failure recovery is not fully proven | Addressed in CI: injected temp-write, backup-copy, rename and primary-delete failures preserve the prior save; crash durability remains platform-specific |
 | P0 | No Windows GUI or physical Android qualification | Controls, visuals, lifecycle and performance are unverified on target platforms | Open |
 | P1 | PlayerController mixed locomotion, camera and gameplay commands | Large change surface and weak isolation | Locomotion/camera extracted to PlayerMotor; interaction, consumables, equipment and command facade remain in PlayerController |
 | P1 | BuildingService mixed definitions, placement, scene construction and inventory mutation | New building types would increase coupling | Addressed with BuildingCatalog, BuildingPlacementValidator, BuildingFactory, BuildingService and StorageContainer |
 | P1 | Inventory transfer between player and storage could otherwise partially move items | Item loss or duplication on capacity failure | Fixed with all-or-nothing candidate-state transfer and tests |
 | P1 | Storage and building lifecycle lacked persistent contents/refund rules | Storage data loss and inconsistent dismantling | Implemented storage snapshot/restore, transfer UI, empty-only dismantle and kit refund |
 | P1 | Navigation used a flat polygon without static prop/building geometry | Enemies could path through world obstructions | Implemented async static-collider NavigationMesh rebake from explicit navigation_geometry group; bake cost/path quality still require profiling |
-| P1 | Enemy combat cooldown and reward were transient/unimplemented | Reload could reset combat cadence and combat had no basic reward | Cooldown is persisted; hostile_basic emits one Fiber on defeat; additional loot tables/archetypes remain open |
+| P1 | Enemy combat cooldown and reward were transient/unimplemented | Reload could reset combat cadence and combat had no basic reward | Cooldown restore and defeat loot are covered by EnemyController tests; additional loot tables/archetypes remain open |
 | P2 | Player/enemy/building visuals are primitive placeholders | Not production presentation | Open |
 | P2 | Android lifecycle, sustained frame time, memory and touch interaction are unmeasured | Platform readiness unknown | Open |
 | P2 | Quest rewards, additional quests, audio and localization are incomplete | Content loop is limited | Open |
@@ -49,7 +49,7 @@ Keep the Modular Monolith. BARAHOOT is a single-player offline Godot application
 ### P0: platform and persistence qualification
 - Execute Windows GUI QA with evidence for movement, camera, interaction, crafting, combat, building preview/placement/dismantle, storage and save/load.
 - Export and test on a physical Android device: multitouch, pause/resume, background/foreground, orientation, memory and sustained frame time.
-- Add injected temporary-write, backup-copy, rename and delete failure tests for SaveManager.
+- Verify crash durability and filesystem behavior on Windows and Android.
 - Implement a prepared/commit or rollback protocol for all live session subsystems if a post-preflight commit can fail.
 - Test enemy save/restore against actual EnemyController instances, not only schema validation.
 

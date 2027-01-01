@@ -2,10 +2,10 @@
 
 ## Latest automated evidence
 
-Godot 4.7.2 workflow [53110463408](https://github.com/alishiri461/BARAHOOT/actions/runs/53110463408), commit `7335dc1308840cbdb638fc1a1bd5ed36caaab465`:
+Godot 4.7.2 workflow [53110924607](https://github.com/alishiri461/BARAHOOT/actions/runs/53110924607), commit `11073e0136012568a147af0330c1b67daecae6de`:
 - Import / parse: PASS
 - Main-scene startup smoke: PASS
-- Domain and headless physics integration: 96 passed, 0 failed
+- Domain and headless physics integration: 113 passed, 0 failed
 - ObjectDB / resource leak checks: no warnings
 
 PASS means the exact automated assertion ran in that workflow. PARTIAL means only part of the acceptance scenario was automated. NOT RUN means no evidence exists yet.
@@ -36,9 +36,9 @@ PASS means the exact automated assertion ran in that workflow. PARTIAL means onl
 | SAVE-003 | Corrupt primary with valid backup and recover backup | PASS |
 | SAVE-004 | Reject invalid player transforms/stats before restore | PARTIAL |
 | SAVE-005 | Reject invalid item IDs, stack counts and resource counts | PASS |
-| SAVE-006 | Inject temporary-write, backup-copy and rename failures | NOT RUN |
+| SAVE-006 | Inject temporary-write, backup-copy and rename failures; previous valid save remains recoverable | PASS |
 | SAVE-007 | Clear temporary, primary and backup files | PASS |
-| SAVE-008 | Inject save deletion failure and verify restart does not reload | NOT RUN |
+| SAVE-008 | Inject primary-save deletion failure and verify save slot remains recoverable | PASS (filesystem adapter) |
 | SAVE-009 | Reject unknown, out-of-bounds, overlapping building data and invalid storage contents | PASS |
 | SAVE-010 | Load minimal schema-v1 payload without optional world fields | PARTIAL |
 | SAVE-011 | Restore actual EnemyController health, position, death and attack cooldown | PARTIAL |
@@ -69,7 +69,7 @@ PASS means the exact automated assertion ran in that workflow. PARTIAL means onl
 | NAV-002 | Re-bake after placing/removing buildings and verify path routing around walls | NOT RUN |
 | NAV-003 | Measure bake duration and path quality at building cap | NOT RUN |
 | ENEMY-001 | Validate unique enemy IDs, archetype and cooldown bounds in save contract | PASS |
-| ENEMY-002 | Actual enemy attack cooldown restore and death/loot behavior | NOT RUN |
+| ENEMY-002 | Actual EnemyController attack cooldown restore and death/loot behavior | PASS (domain runtime) |
 | ENEMY-003 | Enemy pursuit around placed walls and props | NOT RUN |
 | ENEMY-004 | Multiple enemy runtime spawn/despawn and persistence | NOT RUN |
 

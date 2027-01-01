@@ -141,6 +141,19 @@ static func validate_weapon(weapon: Variant) -> bool:
 	var reserve: Variant = weapon.get("reserve_ammo", 0 if weapon_id.is_empty() else -1)
 	if not NumericValidation.is_integer_value(magazine) or not NumericValidation.is_integer_value(reserve):
 		return false
+	var ammo_map: Variant = weapon.get("ammo_by_weapon", {})
+	if not ammo_map is Dictionary:
+		return false
+	for saved_weapon_id in ammo_map:
+		var saved_definition := WeaponCatalog.get_definition(String(saved_weapon_id))
+		if saved_definition.is_empty() or not ammo_map[saved_weapon_id] is Dictionary:
+			return false
+		var saved_magazine: Variant = ammo_map[saved_weapon_id].get("magazine_ammo", -1)
+		var saved_reserve: Variant = ammo_map[saved_weapon_id].get("reserve_ammo", -1)
+		if not NumericValidation.is_integer_value(saved_magazine) or not NumericValidation.is_integer_value(saved_reserve):
+			return false
+		if int(saved_magazine) < 0 or int(saved_magazine) > int(saved_definition["magazine_size"]) or int(saved_reserve) < 0 or int(saved_reserve) > 600:
+			return false
 	if weapon_id.is_empty():
 		return int(magazine) == 0 and int(reserve) == 0
 	var definition := WeaponCatalog.get_definition(weapon_id)

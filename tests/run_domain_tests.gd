@@ -2,6 +2,14 @@ extends SceneTree
 ## Lightweight dependency-free domain regression suite.
 const SAVE_MANAGER_SCRIPT := preload("res://scripts/save/save_manager.gd")
 
+class RenameFailingStore extends SaveFileStore:
+    func rename_file(_source: String, _destination: String) -> int:
+        return ERR_CANT_CREATE
+
+class CopyFailingStore extends SaveFileStore:
+    func copy_file(_source: String, _destination: String) -> int:
+        return ERR_CANT_CREATE
+
 var _passed := 0
 var _failed := 0
 
@@ -18,6 +26,7 @@ func _run() -> void:
 	_test_survival_consumables()
 	_test_save_contract()
 	_test_save_manager_filesystem()
+	_test_save_manager_failure_recovery()
 	_test_resource_snapshot_contract()
 	_test_quest_progression()
 	_test_world_clock()
@@ -300,6 +309,40 @@ func _test_save_manager_filesystem() -> void:
 	_expect(recovered.get("ok", false) and recovered.get("recovered", false) and is_equal_approx(float(recovered["payload"]["player"]["survival"]["health"]), 80.0), "save manager recovers corrupt primary from last known-good backup")
 	_expect(bool(save_manager.call("clear_save")) and not bool(save_manager.call("has_save")), "save manager clears primary and backup files")
 	save_manager.set("storage_directory", previous_directory)
+	save_manager.free()
+
+func _test_save_manager_failure_recovery() -> void:
+	var save_manager := SAVE_MANAGER_SCRIPT.new() as Node
+	root.add_child(save_manager)
+	var previous_directory := String(save_manager.get("storage_directory"))
+	var previous_store: SaveFileStore = save_manager.get("file_store")
+	save_manager.set("storage_directory", "user://barahoot_test_failure_saves")
+	save_manager.set("file_store", SaveFileStore.new())
+	_expect(bool(save_manager.call("clear_save")), "failure test clears its isolated save directory")
+	var old_payload := {
+		"player": {
+			"position": [0.0, 1.0, 0.0],
+			"inventory": {"wood": 2},
+			"survival": {"health": 80.0, "hunger": 90.0, "thirst": 70.0}
+		}
+	}
+	var new_payload: Dictionary = old_payload.duplicate(true)
+	new_payload["player"]["survival"]["health"] = 40.0
+	_expect(bool(save_manager.call("save_game", old_payload)), "failure test creates a known-good primary save")
+
+	save_manager.set("file_store", CopyFailingStore.new())
+	_expect(not bool(save_manager.call("save_game", new_payload)), "save manager reports backup-copy failure")
+	var after_copy_failure: Dictionary = save_manager.call("load_game")
+	_expect(after_copy_failure.get("ok", false) and is_equal_approx(float(after_copy_failure["payload"]["player"]["survival"]["health"]), 80.0), "backup-copy failure leaves previous primary intact")
+
+	save_manager.set("file_store", RenameFailingStore.new())
+	_expect(not bool(save_manager.call("save_game", new_payload)), "save manager reports temporary-file rename failure")
+	save_manager.set("file_store", SaveFileStore.new())
+	var after_rename_failure: Dictionary = save_manager.call("load_game")
+	_expect(after_rename_failure.get("ok", false) and is_equal_approx(float(after_rename_failure["payload"]["player"]["survival"]["health"]), 80.0), "rename failure restores the last known-good backup")
+	_expect(bool(save_manager.call("clear_save")), "failure test clears primary and backup after recovery")
+	save_manager.set("storage_directory", previous_directory)
+	save_manager.set("file_store", previous_store)
 	save_manager.free()
 
 func _test_resource_snapshot_contract() -> void:

@@ -6,23 +6,25 @@ Third-person offline survival for Android, built with Godot 4.7.2 and GDScript.
 
 ## Current status
 
-**First playable-slice implementation — not runtime-qualified.** The project contains a modular-monolith foundation, third-person keyboard/mouse movement, resource gathering, bounded inventory, survival simulation, a basic enemy, melee interaction, crafting, HUD and first-pass save/load. Primitive geometry is currently used as an engineering test environment.
+**Playable-slice engineering implementation — not platform-qualified.** The project includes a modular-monolith foundation, third-person locomotion, gathering, bounded inventory, crafting, survival stats, one hostile archetype, save/load, progression, world clock, pause/resume and a first-pass base-building loop.
 
-This is an early playable-slice implementation, not a complete commercial game. The code includes multitouch controls, clean-run restart, enemy path-following fallback, consumables, campfire placement/dismantling, Stone Axe modifiers, a five-step onboarding objective chain, a persistent in-game clock, pause/resume and enemy position/health persistence. All remain unqualified until Godot runtime and device tests pass. Final art, animation, equipment rigging, prop-aware navigation, expanded building pieces, progression rewards, audio, localization and release validation remain open.
+The base-building loop now includes Campfire, Wooden Wall and Storage Crate, type-specific placement validation, green/red placement preview, kit refunds on safe dismantle, persistent storage contents and storage transfer UI. NavigationMesh is rebaked asynchronously from static collider geometry after world/building changes. Enemy position, health, defeated state and attack cooldown are persisted; a defeated hostile grants one Fiber.
+
+Primitive geometry remains an engineering placeholder. This is not a complete commercial game and is not Production Qualified. Windows GUI QA, physical Android export/device QA, performance profiling, final art/animation/audio and release packaging remain open.
 
 ## Architecture
 
-- scripts/core: composition root and session orchestration.
-- scripts/items: canonical item identifiers and stack limits.
-- scripts/inventory, scripts/crafting, scripts/survival, scripts/combat, scripts/ai: gameplay/domain modules.
-- scripts/building: build placement, overlap validation and building snapshots.
-- scripts/world: world composition, resource nodes and entity registry.
-- scripts/ui: HUD projection, touch input and player commands.
-- scripts/save: schema contract and persistence adapter.
-- scenes: authored Godot scene composition.
-- tests: dependency-free domain regression runner.
+- `scripts/core`: composition root and session orchestration.
+- `scripts/player`: PlayerController gameplay facade and PlayerMotor locomotion/camera component.
+- `scripts/items`, `scripts/inventory`, `scripts/crafting`, `scripts/survival`, `scripts/ai`: gameplay/domain modules.
+- `scripts/building`: BuildingCatalog, placement validator, factory, lifecycle service and StorageContainer.
+- `scripts/world`: world composition, resource nodes, registry, clock and navigation region.
+- `scripts/ui`: HUD, storage panel and touch controls.
+- `scripts/save`: schema contract and persistence adapter.
+- `scenes`: authored Godot scene composition.
+- `tests`: domain and headless physics integration regression runner.
 
-See docs/architecture/overview.md, docs/architecture/module-contracts.md and ADRs for dependency rules and decisions.
+See `docs/architecture/overview.md`, `docs/architecture/module-contracts.md` and ADRs for dependency rules.
 
 ## Controls
 
@@ -35,10 +37,12 @@ See docs/architecture/overview.md, docs/architecture/module-contracts.md and ADR
 | Gather / interact | E | USE |
 | Melee attack | Left mouse button | ATK |
 | Craft Stone Axe / Campfire / Bandage | 1 / 2 / 3 or HUD | HUD |
+| Craft Wood Wall / Storage Kit | HUD | HUD |
 | Equip Stone Axe | HUD | HUD |
 | Use Bandage | 4 or HUD | HUD |
 | Eat Dates / Drink Water | HUD | HUD |
-| Place / dismantle Campfire | HUD; aim at clear ground / target | HUD |
+| Select / place / cancel building | HUD | HUD |
+| Dismantle aimed building | HUD | HUD |
 | Save / Load | F5 / F9 or HUD | HUD |
 | Pause / Resume | ESC or HUD | HUD |
 
@@ -52,31 +56,32 @@ Android orientation is configured to landscape. Touch controls provide multitouc
 4. Defeat the hostile creature.
 5. Place a campfire.
 
-This event-driven onboarding chain is persisted. Gathering 5 wood and 3 stone unlocks the Stone Axe recipe; defeating the hostile creature unlocks the Campfire Kit recipe. Bandages remain available from the start. Quest rewards and additional quests are not implemented yet.
+The onboarding chain is event-driven and persisted. Gathering thresholds unlock the Stone Axe; defeating the hostile unlocks Campfire. Wooden Wall and Storage Crate recipes unlock after the Stone Axe objective. Bandages remain available from the start.
 
 ## Save system
 
-The first save slot is stored under user://saves/slot_01.json. It persists player position/yaw/camera pitch, optional equipped-tool state, inventory (including dried dates, water flasks and campfire kits), survival stats, gathered-resource depletion and placed campfire transforms. Older schema-v1 saves without the optional buildings or equipped-tool fields remain readable.
+The first save slot is stored under `user://saves/slot_01.json`. It persists player transform, equipped tool, inventory, survival stats, resource depletion, building transforms, storage contents, world time, progression and enemy state/cooldown.
 
-The JSON envelope has a schema version and timestamp. Payloads are validated before restore. A previously valid primary is copied to a backup before replacement; a valid backup is used when the primary is invalid. The replacement sequence is recoverable but is not guaranteed to be atomic on every filesystem.
+Save payloads are validated before restore. A previously valid primary is copied to backup before replacement; a valid backup is used when the primary is invalid. The replacement protocol is recoverable but is not guaranteed to be atomic on every filesystem. A full cross-subsystem rollback transaction and injected filesystem failure suite remain open.
 
-Enemy position/health/death state, world time and onboarding progression are persisted. Enemy AI cooldown/target state and building types other than campfires are not persisted. Corruption, interruption and device lifecycle tests remain required.
-
-## Domain regression tests
+## Domain and integration tests
 
 With Godot 4.7.2 installed and the project imported, run:
-godot --headless --path . --script res://tests/run_domain_tests.gd
 
-GitHub Actions runs the Godot 4.7.2 import/parse check, main-scene startup smoke test and this domain suite on pushes to the development branch. Check the latest workflow result before treating a build as qualified.
+```sh
+godot --headless --path . --script res://tests/run_domain_tests.gd
+```
+
+The test runner includes domain invariants, inventory transfer, storage persistence, building placement/collision/refund and building snapshot restore. GitHub Actions runs import/parse, main-scene startup smoke and the regression suite on the development branch. Check the latest workflow result before treating the branch as qualified.
 
 ## Open the project
 
 1. Install Godot 4.7.2.
-2. Import the folder containing project.godot.
+2. Import the folder containing `project.godot`.
 3. Run the main scene.
-4. Exercise movement, gathering, recipe unlocks, crafting, combat, survival consumption, equipment, campfire placement/dismantling, pause/resume and save/load.
+4. Exercise movement, gathering, recipe unlocks, crafting, combat, survival consumption, storage, all building types, dismantle/refund, pause/resume and save/load.
 
-Import success is not runtime qualification. Test on Godot 4.7.2 and a physical Android device, capture evidence, inspect errors and profile performance before marking a phase PASS.
+Headless CI is not a substitute for Windows GUI QA or physical Android validation. Capture runtime evidence and profile sustained performance before marking any platform gate PASS.
 
 ## License
 

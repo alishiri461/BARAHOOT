@@ -71,7 +71,7 @@ func apply_transaction(consumed: Dictionary, produced: Dictionary) -> bool:
 
 ## Moves the complete source inventory to destination atomically or moves nothing.
 func can_transfer_all_to(destination: InventoryService) -> bool:
-	if destination == null or destination == self:
+	if destination == null or destination == self or _stacks.is_empty():
 		return false
 	var candidate: Dictionary = destination._stacks.duplicate(true)
 	for item_id in _stacks:

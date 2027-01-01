@@ -233,6 +233,7 @@ func _test_quest_progression() -> void:
 
 func _test_enemy_snapshot_restore() -> void:
     var enemy := EnemyController.new()
+    root.add_child(enemy)
     enemy.entity_id = "enemy_test_01"
     var snapshot := {
         "id": "enemy_test_01",

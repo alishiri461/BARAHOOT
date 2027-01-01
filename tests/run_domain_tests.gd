@@ -367,6 +367,11 @@ func _test_save_manager_failure_recovery() -> void:
     new_payload["player"]["survival"]["health"] = 40.0
     _expect(bool(save_manager.call("save_game", old_payload)), "failure test creates a known-good primary save")
 
+    save_manager.set("file_store", WriteFailingStore.new())
+    _expect(not bool(save_manager.call("save_game", new_payload)), "save manager reports temporary write failure")
+    var after_write_failure: Dictionary = save_manager.call("load_game")
+    _expect(after_write_failure.get("ok", false) and is_equal_approx(float(after_write_failure["payload"]["player"]["survival"]["health"]), 80.0), "temporary write failure leaves previous primary intact")
+
     save_manager.set("file_store", CopyFailingStore.new())
     _expect(not bool(save_manager.call("save_game", new_payload)), "save manager reports backup-copy failure")
     var after_copy_failure: Dictionary = save_manager.call("load_game")
@@ -377,6 +382,10 @@ func _test_save_manager_failure_recovery() -> void:
     save_manager.set("file_store", SaveFileStore.new())
     var after_rename_failure: Dictionary = save_manager.call("load_game")
     _expect(after_rename_failure.get("ok", false) and is_equal_approx(float(after_rename_failure["payload"]["player"]["survival"]["health"]), 80.0), "rename failure restores the last known-good backup")
+    save_manager.set("file_store", RemoveFailingStore.new())
+    _expect(not bool(save_manager.call("clear_save")), "save manager reports primary deletion failure")
+    _expect(bool(save_manager.call("has_save")), "failed save deletion preserves a recoverable save slot")
+    save_manager.set("file_store", SaveFileStore.new())
     _expect(bool(save_manager.call("clear_save")), "failure test clears primary and backup after recovery")
     save_manager.set("storage_directory", previous_directory)
     save_manager.set("file_store", previous_store)

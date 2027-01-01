@@ -152,7 +152,7 @@ func _emit_ammo() -> void:
 	if not has_weapon():
 		ammo_changed.emit(0, 0, 0)
 		return
-	ammo_changed.emit(magazine_ammo, reserve_ammo, int(WEAPONS[equipped_weapon_id]["magazine_size"]))
+	ammo_changed.emit(magazine_ammo, reserve_ammo, int(WeaponCatalog.get_definition(equipped_weapon_id)["magazine_size"]))
 
 func get_save_snapshot() -> Dictionary:
 	return {

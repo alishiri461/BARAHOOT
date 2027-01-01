@@ -301,6 +301,7 @@ func _on_crafted(_recipe_id: StringName, output_item_id: StringName, amount: int
 	show_message("CRAFTED %s × %d" % [String(output_item_id).to_upper(), amount])
 
 func _on_player_died() -> void:
+	_on_storage_closed()
 	show_message("YOU DIED — start a new run to continue.")
 	if _death_overlay != null:
 		_death_overlay.visible = true

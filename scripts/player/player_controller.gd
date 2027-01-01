@@ -33,7 +33,6 @@ var building_service: BuildingService
 var progression: QuestService
 var motor: PlayerMotor
 var interactor: PlayerInteractor
-var interactor: PlayerInteractor
 var selected_building_type := ""
 var _tool_pivot: Node3D
 var _equipped_tool_id := ""
@@ -48,11 +47,6 @@ func _ready() -> void:
 	add_child(survival)
 	survival.died.connect(_on_died)
 	inventory.changed.connect(func(snapshot: Dictionary) -> void: inventory_changed.emit(snapshot))
-	interactor = PlayerInteractor.new()
-	interactor.configure(self, inventory, survival, Callable(self, "is_dead"), Callable(self, "is_tool_equipped"), interaction_distance, melee_damage, bandage_heal_amount)
-	interactor.resource_gathered.connect(func(item_id: String, amount: int) -> void: resource_gathered.emit(item_id, amount))
-	interactor.storage_opened.connect(func(storage: StorageContainer) -> void: storage_opened.emit(storage))
-	interactor.storage_closed.connect(func() -> void: storage_closed.emit())
 	interactor = PlayerInteractor.new()
 	interactor.configure(self, inventory, survival, Callable(self, "is_dead"), Callable(self, "is_tool_equipped"), interaction_distance, melee_damage, bandage_heal_amount)
 	interactor.resource_gathered.connect(func(item_id: String, amount: int) -> void: resource_gathered.emit(item_id, amount))
@@ -108,7 +102,7 @@ func _build_tool_visual() -> void:
 	_tool_pivot.add_child(axe_head)
 
 func _process(_delta: float) -> void:
-	if _is_dead or interactor.isinteractor.is_storage_open()() or motor == null:
+	if _is_dead or interactor.is_storage_open() or motor == null:
 		return
 	motor.touch_controls = touch_controls
 	motor.process_look()
@@ -123,7 +117,7 @@ func _physics_process(delta: float) -> void:
 	if _is_dead:
 		velocity = Vector3.ZERO
 		return
-	if _storage_open:
+	if interactor.is_storage_open():
 		velocity = Vector3.ZERO
 		move_and_slide()
 		return
@@ -176,7 +170,7 @@ func drink_water() -> bool:
 	return interactor != null and interactor.drink_water()
 
 func select_building(building_type: String) -> bool:
-	if _is_dead or _storage_open or building_service == null or not BuildingCatalog.contains(building_type):
+	if _is_dead or interactor.is_storage_open() or building_service == null or not BuildingCatalog.contains(building_type):
 		return false
 	selected_building_type = building_type
 	building_selection_changed.emit(StringName(building_type))
@@ -219,7 +213,7 @@ func _update_build_preview() -> void:
 	building_service.update_preview(selected_building_type, world_position, rotation.y, valid)
 
 func place_selected_building() -> bool:
-	if _is_dead or _storage_open or building_service == null or selected_building_type.is_empty():
+	if _is_dead or interactor.is_storage_open() or building_service == null or selected_building_type.is_empty():
 		return false
 	var hit := _get_build_surface_hit()
 	if hit.is_empty():
@@ -236,7 +230,7 @@ func place_campfire() -> bool:
 	return place_selected_building()
 
 func dismantle_aimed_building() -> bool:
-	if _is_dead or _storage_open or building_service == null:
+	if _is_dead or interactor.is_storage_open() or building_service == null:
 		return false
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:

@@ -4,7 +4,7 @@
 
 Reviewed the current feature branch: GameBootstrap, PlayerController/PlayerMotor, inventory/crafting/progression, building catalog/validator/factory/service/storage, world builder/navigation, enemy controller, save contract/manager, HUD, tests and CI.
 
-**Verified automated evidence:** Godot 4.7.2 workflow run [53110463408](https://github.com/alishiri461/BARAHOOT/actions/runs/53110463408), code/test commit `7335dc1308840cbdb638fc1a1bd5ed36caaab465`: import/parse passed, main-scene startup smoke passed, 96 domain/physics integration assertions passed, zero failures and no ObjectDB/resource leak warnings.
+**Verified automated evidence:** Godot 4.7.2 workflow run [53110924607](https://github.com/alishiri461/BARAHOOT/actions/runs/53110924607), code/test commit `11073e0136012568a147af0330c1b67daecae6de`: import/parse passed, main-scene startup smoke passed, 113 domain/physics integration assertions passed, zero failures and no ObjectDB/resource leak warnings.
 
 This is not Windows GUI, Android device, sustained performance or release qualification.
 
@@ -51,7 +51,7 @@ Keep the Modular Monolith. BARAHOOT is a single-player offline Godot application
 - Export and test on a physical Android device: multitouch, pause/resume, background/foreground, orientation, memory and sustained frame time.
 - Verify crash durability and filesystem behavior on Windows and Android.
 - Implement a prepared/commit or rollback protocol for all live session subsystems if a post-preflight commit can fail.
-- Test enemy save/restore against actual EnemyController instances, not only schema validation.
+- Continue expanding session-level restore tests across player, world, buildings, progression and enemies.
 
 ### P1: remaining architecture and gameplay
 - Extract PlayerInteractor and player inventory/consumable commands after runtime baseline is recorded.

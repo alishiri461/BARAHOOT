@@ -2,12 +2,10 @@
 
 ## Latest automated evidence
 
-Godot 4.7.2 workflow [53112697987](https://github.com/alishiri461/BARAHOOT/actions/runs/53112697987), commit `3e57ec34abbc1623920ba0f74e391122e1c6aa28`:
+Godot 4.7.2 workflow [53112838815](https://github.com/alishiri461/BARAHOOT/actions/runs/53112838815), commit `ce0d820250430f0ecc81e181419a26dd2d3317a2`:
 - Import / parse: PASS
 - Main-scene startup smoke: PASS
-- Domain and headless physics integration: 117 passed, 0 failed
-
-The subsequent EnemyLootTable change is being validated in workflow run [53112838815](https://github.com/alishiri461/BARAHOOT/actions/runs/53112838815).
+- Domain and headless physics integration: 121 passed, 0 failed
 - ObjectDB / resource leak checks: no warnings
 
 PASS means the exact automated assertion ran in that workflow. PARTIAL means only part of the acceptance scenario was automated. NOT RUN means no evidence exists yet.

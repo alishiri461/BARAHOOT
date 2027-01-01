@@ -4,7 +4,7 @@
 
 Reviewed the current feature branch: GameBootstrap, PlayerController/PlayerMotor, inventory/crafting/progression, building catalog/validator/factory/service/storage, world builder/navigation, enemy controller, save contract/manager, HUD, tests and CI.
 
-**Verified automated evidence:** Godot 4.7.2 workflow run [53112697987](https://github.com/alishiri461/BARAHOOT/actions/runs/53112697987), code/test commit `3e57ec34abbc1623920ba0f74e391122e1c6aa28`: import/parse passed, main-scene startup smoke passed, 117 domain/physics integration assertions passed, zero failures and no ObjectDB/resource leak warnings. The later loot-table change is undergoing its own CI run.
+**Verified automated evidence:** Godot 4.7.2 workflow run [53112838815](https://github.com/alishiri461/BARAHOOT/actions/runs/53112838815), code/test commit `ce0d820250430f0ecc81e181419a26dd2d3317a2`: import/parse passed, main-scene startup smoke passed, 121 domain/physics integration assertions passed, zero failures and no ObjectDB/resource leak warnings.
 
 This is not Windows GUI, Android device, sustained performance or release qualification.
 

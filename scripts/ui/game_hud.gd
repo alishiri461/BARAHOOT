@@ -16,8 +16,13 @@ var _recipe_buttons: Dictionary = {}
 var _use_bandage_button: Button
 var _eat_dates_button: Button
 var _drink_water_button: Button
-var _place_campfire_button: Button
+var _building_buttons: Dictionary = {}
+var _confirm_build_button: Button
+var _cancel_build_button: Button
 var _dismantle_button: Button
+var _storage_overlay: Control
+var _storage_label: Label
+var _active_storage: StorageContainer
 var _equip_axe_button: Button
 var _touch_controls: TouchControls
 var _death_overlay: Control
@@ -31,6 +36,7 @@ func bind_player(player: PlayerController) -> void:
 	_player.survival.stat_changed.connect(_on_survival_changed)
 	_player.crafted.connect(_on_crafted)
 	_player.player_died.connect(_on_player_died)
+	_player.storage_opened.connect(_on_storage_opened)
 	_on_inventory_changed(_player.inventory.get_snapshot())
 	_refresh_status()
 	if _player.is_dead():
@@ -75,6 +81,7 @@ func _ready() -> void:
 	_build_touch_controls()
 	_build_death_overlay()
 	_build_pause_overlay()
+	_build_storage_overlay()
 
 func _build_layout() -> void:
 	var root := MarginContainer.new()
@@ -130,6 +137,17 @@ func _build_layout() -> void:
 		button.pressed.connect(_on_craft_pressed.bind(recipe_id))
 		recipe_row.add_child(button)
 		_recipe_buttons[recipe_id] = button
+	var base_recipe_row := HBoxContainer.new()
+	base_recipe_row.add_theme_constant_override("separation", 6)
+	column.add_child(base_recipe_row)
+	for recipe_id in ["wooden_wall", "storage_crate"]:
+		var recipe_button := Button.new()
+		recipe_button.text = "Wood Wall Kit\n6 Wood + 2 Fiber" if recipe_id == "wooden_wall" else "Storage Kit\n8 Wood + 3 Stone"
+		recipe_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		recipe_button.custom_minimum_size.y = 52.0
+		recipe_button.pressed.connect(_on_craft_pressed.bind(recipe_id))
+		base_recipe_row.add_child(recipe_button)
+		_recipe_buttons[recipe_id] = recipe_button
 	_equip_axe_button = Button.new()
 	_equip_axe_button.text = "Equip Stone Axe"
 	_equip_axe_button.disabled = true
@@ -153,13 +171,36 @@ func _build_layout() -> void:
 	_drink_water_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_drink_water_button.pressed.connect(_on_drink_water_pressed)
 	consumable_row.add_child(_drink_water_button)
-	_place_campfire_button = Button.new()
-	_place_campfire_button.text = "Place Campfire (1 Kit)"
-	_place_campfire_button.disabled = true
-	_place_campfire_button.pressed.connect(_on_place_campfire_pressed)
-	column.add_child(_place_campfire_button)
+	var building_title := Label.new()
+	building_title.text = "BASE BUILDING — select, preview, then place"
+	column.add_child(building_title)
+	var building_row := HBoxContainer.new()
+	building_row.add_theme_constant_override("separation", 6)
+	column.add_child(building_row)
+	var building_labels := {"campfire": "Campfire", "wooden_wall": "Wood Wall", "storage_crate": "Storage"}
+	for building_type in ["campfire", "wooden_wall", "storage_crate"]:
+		var building_button := Button.new()
+		building_button.text = String(building_labels[building_type])
+		building_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		building_button.pressed.connect(_on_select_building_pressed.bind(building_type))
+		building_row.add_child(building_button)
+		_building_buttons[building_type] = building_button
+	var placement_row := HBoxContainer.new()
+	placement_row.add_theme_constant_override("separation", 6)
+	column.add_child(placement_row)
+	_confirm_build_button = Button.new()
+	_confirm_build_button.text = "Place Selected"
+	_confirm_build_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_confirm_build_button.disabled = true
+	_confirm_build_button.pressed.connect(_on_confirm_build_pressed)
+	placement_row.add_child(_confirm_build_button)
+	_cancel_build_button = Button.new()
+	_cancel_build_button.text = "Cancel"
+	_cancel_build_button.disabled = true
+	_cancel_build_button.pressed.connect(_on_cancel_build_pressed)
+	placement_row.add_child(_cancel_build_button)
 	_dismantle_button = Button.new()
-	_dismantle_button.text = "Dismantle Target Campfire"
+	_dismantle_button.text = "Dismantle Target Building (refund kit)"
 	_dismantle_button.disabled = true
 	_dismantle_button.pressed.connect(_on_dismantle_pressed)
 	column.add_child(_dismantle_button)
@@ -250,6 +291,7 @@ func _on_inventory_changed(snapshot: Dictionary) -> void:
 		entries.append("%s: %d" % [String(item_id).to_upper(), int(snapshot[item_id])])
 	_inventory_label.text = "INVENTORY  " + (" | ".join(entries) if not entries.is_empty() else "Empty")
 	_refresh_actions()
+	_refresh_storage()
 
 func _on_survival_changed(_stat_id: StringName, _value: float) -> void:
 	_refresh_status()
@@ -286,7 +328,11 @@ func _refresh_actions() -> void:
 	_use_bandage_button.disabled = _player.is_dead() or not _player.inventory.has_item("bandage") or _player.survival.health >= _player.survival.max_health
 	_eat_dates_button.disabled = _player.is_dead() or not _player.inventory.has_item("dried_dates") or (_player.survival.hunger >= 100.0 and _player.survival.thirst >= 100.0)
 	_drink_water_button.disabled = _player.is_dead() or not _player.inventory.has_item("water_flask") or _player.survival.thirst >= 100.0
-	_place_campfire_button.disabled = _player.is_dead() or not _player.inventory.has_item("campfire_kit")
+	for building_type in _building_buttons:
+		var button: Button = _building_buttons[building_type]
+		button.disabled = _player.is_dead() or not _player.inventory.has_item(BuildingCatalog.item_id(String(building_type)))
+	_confirm_build_button.disabled = _player.is_dead() or _player.selected_building_type.is_empty() or not _player.inventory.has_item(BuildingCatalog.item_id(_player.selected_building_type))
+	_cancel_build_button.disabled = _player.is_dead() or _player.selected_building_type.is_empty()
 	_dismantle_button.disabled = _player.is_dead() or _player.building_service == null
 
 func _on_craft_pressed(recipe_id: String) -> void:
@@ -310,10 +356,102 @@ func _on_drink_water_pressed() -> void:
 	if is_instance_valid(_player) and not _player.drink_water():
 		show_message("WATER NOT USED — check thirst and inventory.")
 
-func _on_place_campfire_pressed() -> void:
-	if not is_instance_valid(_player) or not _player.place_campfire():
-		show_message("CAMPFIRE NOT PLACED — aim at clear ground and carry a kit.")
+func _on_select_building_pressed(building_type: String) -> void:
+	if not is_instance_valid(_player):
+		return
+	if _player.selected_building_type == building_type:
+		_player.cancel_building_selection()
+		show_message("BUILD PREVIEW CANCELLED")
+	elif _player.select_building(building_type):
+		show_message("AIM AT CLEAR GROUND — preview shows valid/invalid placement.")
+	_refresh_actions()
+
+func _on_confirm_build_pressed() -> void:
+	if not is_instance_valid(_player) or not _player.place_selected_building():
+		show_message("BUILD FAILED — check materials, ground and collision.")
+	else:
+		show_message("BUILDING PLACED")
+	_refresh_actions()
+
+func _on_cancel_build_pressed() -> void:
+	if is_instance_valid(_player):
+		_player.cancel_building_selection()
+	_refresh_actions()
 
 func _on_dismantle_pressed() -> void:
-	if not is_instance_valid(_player) or not _player.dismantle_aimed_campfire():
-		show_message("NO CAMPFIRE IN RANGE TO DISMANTLE.")
+	if not is_instance_valid(_player) or not _player.dismantle_aimed_building():
+		show_message("DISMANTLE FAILED — aim at a building, free inventory space and empty storage first.")
+	else:
+		show_message("BUILDING DISMANTLED — kit refunded.")
+	_refresh_actions()
+
+func _build_storage_overlay() -> void:
+	var center := CenterContainer.new()
+	center.name = "StorageOverlay"
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.visible = false
+	add_child(center)
+	_storage_overlay = center
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(360.0, 220.0)
+	center.add_child(panel)
+	var column := VBoxContainer.new()
+	panel.add_child(column)
+	var title := Label.new()
+	title.text = "STORAGE CRATE"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
+	_storage_label = Label.new()
+	_storage_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_storage_label)
+	var store_button := Button.new()
+	store_button.text = "Store All"
+	store_button.pressed.connect(_on_store_all_pressed)
+	column.add_child(store_button)
+	var take_button := Button.new()
+	take_button.text = "Take All"
+	take_button.pressed.connect(_on_take_all_pressed)
+	column.add_child(take_button)
+	var close_button := Button.new()
+	close_button.text = "Close"
+	close_button.pressed.connect(_on_storage_closed)
+	column.add_child(close_button)
+
+func _on_storage_opened(storage: StorageContainer) -> void:
+	if not is_instance_valid(storage):
+		return
+	_active_storage = storage
+	_storage_overlay.visible = true
+	_refresh_storage()
+
+func _on_storage_closed() -> void:
+	_active_storage = null
+	if _storage_overlay != null:
+		_storage_overlay.visible = false
+
+func _refresh_storage() -> void:
+	if _storage_label == null:
+		return
+	if not is_instance_valid(_active_storage):
+		_storage_label.text = "No storage selected."
+		return
+	var entries: Array[String] = []
+	for item_id in _active_storage.get_snapshot():
+		entries.append("%s: %d" % [String(item_id).to_upper(), int(_active_storage.get_snapshot()[item_id])])
+	_storage_label.text = "CONTENTS  " + (" | ".join(entries) if not entries.is_empty() else "Empty") + "\nCapacity: 24 slots"
+
+func _on_store_all_pressed() -> void:
+	if not is_instance_valid(_active_storage) or not _active_storage.store_all_from(_player.inventory):
+		show_message("STORE FAILED — crate full or inventory empty.")
+	else:
+		show_message("ITEMS STORED")
+	_refresh_storage()
+	refresh_from_player()
+
+func _on_take_all_pressed() -> void:
+	if not is_instance_valid(_active_storage) or not _active_storage.take_all_to(_player.inventory):
+		show_message("TAKE FAILED — inventory full or crate empty.")
+	else:
+		show_message("ITEMS RETRIEVED")
+	_refresh_storage()
+	refresh_from_player()
